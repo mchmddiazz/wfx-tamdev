@@ -25,6 +25,7 @@ import { ProtectedRoute } from './components/admin/ProtectedRoute';
 import { AdminLayout } from './layouts/AdminLayout';
 import ManageSocials from './pages/admin/ManageSocials';
 import ManageBlogPosts from './pages/admin/ManageBlogPosts';
+import BlogPostEditor from './pages/admin/BlogPostEditor';
 import ThemesDashboard from './pages/admin/ThemesDashboard';
 import CustomizeSite from './pages/admin/CustomizeSite';
 import CustomizePreview from './pages/admin/CustomizePreview';
@@ -174,6 +175,8 @@ function AnimatedAppRoutes() {
               <Route path="/admin/profile" element={<Navigate to="/admin/customize" replace />} />
               <Route path="/admin/socials" element={<ManageSocials />} />
               <Route path="/admin/blog" element={<ManageBlogPosts />} />
+              <Route path="/admin/blog/new" element={<BlogPostEditor />} />
+              <Route path="/admin/blog/:id" element={<BlogPostEditor />} />
               <Route path="/admin/experience" element={<Navigate to="/admin/customize" replace />} />
               <Route path="/admin/customize" element={<ThemesDashboard />} />
             </Route>

@@ -5,7 +5,8 @@ export type StorageFolder =
   | 'profile'
   | 'resume'
   | 'logos'
-  | 'certificates';
+  | 'certificates'
+  | 'blog';
 
 export async function uploadPortfolioFile(
   file: File,
