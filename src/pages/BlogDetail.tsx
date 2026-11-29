@@ -156,9 +156,21 @@ export default function BlogDetail() {
         )}
 
         <div className="space-y-5 font-mono text-sm sm:text-base text-neutral-700 dark:text-neutral-300 leading-relaxed">
-          {post.content.map((para, idx) => (
-            <p key={idx}>{para}</p>
-          ))}
+          {post.content.map((para, idx) => {
+            const imgMatch = para.trim().match(/^!\[(.*?)\]\((.*?)\)$/);
+            if (imgMatch) {
+              const [, alt, src] = imgMatch;
+              return (
+                <figure
+                  key={idx}
+                  className="rounded-xl overflow-hidden border border-neutral-300 dark:border-neutral-800 my-6"
+                >
+                  <img src={src} alt={alt || post.title} className="w-full h-auto object-cover" />
+                </figure>
+              );
+            }
+            return <p key={idx}>{para}</p>;
+          })}
         </div>
       </div>
     </article>

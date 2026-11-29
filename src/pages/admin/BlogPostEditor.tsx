@@ -19,8 +19,9 @@ import {
   X,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { uploadPortfolioFile } from '../../lib/storage';
+import { StoredFileItem, uploadPortfolioFile } from '../../lib/storage';
 import { ConfirmDialog } from '../../components/admin/ConfirmDialog';
+import { FilePickerModal } from '../../components/admin/FilePickerModal';
 
 interface BlogPostRow {
   id: string;
@@ -48,6 +49,16 @@ function slugify(text: string): string {
     .replace(/[\s_]+/g, '-')
     .replace(/-+/g, '-')
     .replace(/^-|-$/g, '');
+}
+
+function calculateReadTime(text: string): string {
+  const words = text
+    .replace(/!\[.*?\]\(.*?\)/g, '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length;
+  const mins = Math.max(1, Math.ceil(words / 200));
+  return `${mins} min read`;
 }
 
 export default function BlogPostEditor() {
@@ -81,9 +92,9 @@ export default function BlogPostEditor() {
   const [publishedAt, setPublishedAt] = useState<string | null>(null);
   const [coverImageUrl, setCoverImageUrl] = useState('');
   const [author, setAuthor] = useState('Mochamad Dhias Ath-Thariq');
-  const [readTime, setReadTime] = useState('3 min read');
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState('');
+  const [filePickerMode, setFilePickerMode] = useState<'content' | 'cover' | null>(null);
 
   const contentRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -137,7 +148,6 @@ export default function BlogPostEditor() {
       setPublishedAt(post.published_at);
       setCoverImageUrl(post.cover_image_url ?? '');
       setAuthor(post.author || 'Mochamad Dhias Ath-Thariq');
-      setReadTime(post.read_time || '3 min read');
       setTags(post.tags ?? []);
       setLoading(false);
     }
@@ -182,6 +192,29 @@ export default function BlogPostEditor() {
     } finally {
       setUploadingImage(false);
     }
+  };
+
+  const handleFilePicked = (item: StoredFileItem) => {
+    if (filePickerMode === 'cover') {
+      setCoverImageUrl(item.publicUrl);
+    } else if (filePickerMode === 'content') {
+      const el = contentRef.current;
+      const snippet = `\n\n![${item.name}](${item.publicUrl})\n\n`;
+      if (!el) {
+        setContentText((prev) => prev + snippet);
+      } else {
+        const start = el.selectionStart;
+        const end = el.selectionEnd;
+        const next = contentText.slice(0, start) + snippet + contentText.slice(end);
+        setContentText(next);
+        requestAnimationFrame(() => {
+          el.focus();
+          const pos = start + snippet.length;
+          el.setSelectionRange(pos, pos);
+        });
+      }
+    }
+    setFilePickerMode(null);
   };
 
   const addTag = (raw: string) => {
@@ -234,7 +267,7 @@ export default function BlogPostEditor() {
         excerpt: excerpt.trim(),
         content: contentArr,
         tags: finalTags,
-        read_time: readTime.trim() || '3 min read',
+        read_time: calculateReadTime(contentText),
         author: author.trim() || 'Mochamad Dhias Ath-Thariq',
         cover_image_url: coverImageUrl.trim() || null,
         seo_title: seoTitle.trim() || null,
@@ -466,6 +499,14 @@ export default function BlogPostEditor() {
                   </button>
                   <button
                     type="button"
+                    title="Insert image"
+                    onClick={() => setFilePickerMode('content')}
+                    className="p-1.5 rounded text-neutral-400 hover:text-white hover:bg-neutral-800 transition"
+                  >
+                    <ImagePlus size={14} />
+                  </button>
+                  <button
+                    type="button"
                     title="Inline code"
                     onClick={() => applyFormat('`', '`', 'code')}
                     className="p-1.5 rounded text-neutral-400 hover:text-white hover:bg-neutral-800 transition"
@@ -675,35 +716,53 @@ export default function BlogPostEditor() {
                     className="w-full h-full object-cover"
                   />
                 </div>
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={uploadingImage}
-                  className="w-full py-1.5 rounded-lg bg-neutral-800 text-xs text-neutral-200 hover:bg-neutral-700 transition disabled:opacity-50"
-                >
-                  {uploadingImage ? 'Uploading...' : 'Replace image'}
-                </button>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={uploadingImage}
+                    className="py-1.5 rounded-lg bg-neutral-800 text-xs text-neutral-200 hover:bg-neutral-700 transition disabled:opacity-50"
+                  >
+                    {uploadingImage ? 'Uploading...' : 'Upload new'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFilePickerMode('cover')}
+                    className="py-1.5 rounded-lg bg-neutral-800 text-xs text-neutral-200 hover:bg-neutral-700 transition"
+                  >
+                    Browse files
+                  </button>
+                </div>
               </div>
             ) : (
-              <div
-                onClick={() => fileInputRef.current?.click()}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  const file = e.dataTransfer.files?.[0];
-                  if (file) handleImageUpload(file);
-                }}
-                className="border border-dashed border-neutral-700 hover:border-orange-500/70 rounded-xl p-6 flex flex-col items-center justify-center gap-2 text-center cursor-pointer bg-neutral-950/50 transition"
-              >
-                <div className="p-2 rounded-lg bg-neutral-800 text-neutral-300">
-                  <ImagePlus size={16} />
+              <div className="space-y-2">
+                <div
+                  onClick={() => fileInputRef.current?.click()}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const file = e.dataTransfer.files?.[0];
+                    if (file) handleImageUpload(file);
+                  }}
+                  className="border border-dashed border-neutral-700 hover:border-orange-500/70 rounded-xl p-6 flex flex-col items-center justify-center gap-2 text-center cursor-pointer bg-neutral-950/50 transition"
+                >
+                  <div className="p-2 rounded-lg bg-neutral-800 text-neutral-300">
+                    <ImagePlus size={16} />
+                  </div>
+                  <span className="px-3 py-1 rounded-md bg-neutral-800 text-xs font-medium text-neutral-200">
+                    {uploadingImage ? 'Uploading...' : 'Add Image'}
+                  </span>
+                  <span className="text-[11px] text-neutral-500">
+                    or drop an image to upload
+                  </span>
                 </div>
-                <span className="px-3 py-1 rounded-md bg-neutral-800 text-xs font-medium text-neutral-200">
-                  {uploadingImage ? 'Uploading...' : 'Add Image'}
-                </span>
-                <span className="text-[11px] text-neutral-500">
-                  or drop an image to upload
-                </span>
+                <button
+                  type="button"
+                  onClick={() => setFilePickerMode('cover')}
+                  className="w-full py-1.5 rounded-lg bg-neutral-800/80 text-xs text-neutral-300 hover:bg-neutral-800 transition"
+                >
+                  Select from uploaded files
+                </button>
               </div>
             )}
           </div>
@@ -719,17 +778,6 @@ export default function BlogPostEditor() {
                 value={author}
                 onChange={(e) => setAuthor(e.target.value)}
                 placeholder="Author name"
-                className="w-full px-3 py-2 rounded-lg bg-neutral-950 border border-neutral-800 text-sm focus:outline-none focus:border-orange-500"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs text-neutral-400 mb-1">Read Time</label>
-              <input
-                type="text"
-                value={readTime}
-                onChange={(e) => setReadTime(e.target.value)}
-                placeholder="3 min read"
                 className="w-full px-3 py-2 rounded-lg bg-neutral-950 border border-neutral-800 text-sm focus:outline-none focus:border-orange-500"
               />
             </div>
@@ -767,6 +815,18 @@ export default function BlogPostEditor() {
           </div>
         </div>
       </div>
+
+      <FilePickerModal
+        open={filePickerMode !== null}
+        defaultFolder="blog"
+        title={
+          filePickerMode === 'cover'
+            ? 'Select or upload cover image'
+            : 'Insert image into content'
+        }
+        onSelect={handleFilePicked}
+        onClose={() => setFilePickerMode(null)}
+      />
 
       <ConfirmDialog
         open={deleteOpen}
