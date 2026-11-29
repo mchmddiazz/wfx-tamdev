@@ -90,6 +90,11 @@ export type SectionType =
   | 'work'
   | 'certificates'
   | 'values'
+  | 'stats'
+  | 'services'
+  | 'tech_stack'
+  | 'testimonials'
+  | 'blog_preview'
   | 'custom_cta'
   | 'contact'
   | 'copyright';

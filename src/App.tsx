@@ -7,10 +7,14 @@ import { Loading } from './components/Loading';
 import { ScrollProgress } from './components/ScrollProgress';
 import { SectionRenderer } from './components/SectionRenderer';
 import { supabase } from './lib/supabase';
-import { DEFAULT_SECTIONS } from './lib/sectionRegistry';
+import { DEFAULT_SECTIONS, DRAFT_DEFAULT_SECTIONS } from './lib/sectionRegistry';
 import { SiteSection } from './types/cms';
 
 import Copyright from './components/Copyright';
+
+// Lazy-loaded Blog Pages
+const BlogList = lazy(() => import('./pages/BlogList'));
+const BlogDetail = lazy(() => import('./pages/BlogDetail'));
 
 // Lazy-loaded Public Portfolio Navigation
 const Navigation = lazy(() => import('./components/Navigation'));
@@ -27,9 +31,12 @@ import CustomizePreview from './pages/admin/CustomizePreview';
 function PortfolioPage() {
   const [searchParams] = useSearchParams();
   const previewThemeId = searchParams.get('previewThemeId');
+  const isDraft = searchParams.get('draft') === '1';
   const [isLoading, setIsLoading] = useState(true);
   const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
-  const [sections, setSections] = useState<SiteSection[]>(DEFAULT_SECTIONS);
+  const [sections, setSections] = useState<SiteSection[]>(
+    isDraft ? DRAFT_DEFAULT_SECTIONS : DEFAULT_SECTIONS
+  );
 
   useEffect(() => {
     if (!isLoading) setHasLoadedOnce(true);
@@ -41,6 +48,9 @@ function PortfolioPage() {
 
   useEffect(() => {
     async function loadSections() {
+      // Draft mode: use static DRAFT_DEFAULT_SECTIONS, skip Supabase entirely
+      if (isDraft) return;
+
       // 1. Prefer previewThemeId if provided, else active live theme from site_themes
       const themeQuery = previewThemeId
         ? supabase.from('site_themes').select('sections').eq('id', previewThemeId).single()
@@ -68,7 +78,7 @@ function PortfolioPage() {
       }
     }
     loadSections();
-  }, [previewThemeId]);
+  }, [previewThemeId, isDraft]);
 
   const headerSection = sections.find((s) => s.type === 'header');
   const copyrightSection = sections.find((s) => s.type === 'copyright');
@@ -132,6 +142,24 @@ function AnimatedAppRoutes() {
         <Routes location={location} key={location.pathname}>
           {/* Public Portfolio with Intro Loader */}
           <Route path="/" element={<PortfolioPage />} />
+
+          {/* Blog Routes */}
+          <Route
+            path="/blog"
+            element={
+              <Suspense fallback={null}>
+                <BlogList />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/blog/:slug"
+            element={
+              <Suspense fallback={null}>
+                <BlogDetail />
+              </Suspense>
+            }
+          />
 
           {/* Admin Login Route */}
           <Route path="/wfx-login" element={<Login />} />
