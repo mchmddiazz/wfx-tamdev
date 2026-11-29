@@ -1,5 +1,7 @@
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { supabase } from '../lib/supabase';
 import { DRAFT_BLOG_POSTS } from '../data/blogPosts';
 import { SectionSettings } from '../types/cms';
 
@@ -189,6 +191,54 @@ export function TestimonialsSection({ id = 'testimonials', settings = {} }: Sect
 }
 
 export function BlogPreviewSection({ id = 'blog', settings = {} }: SectionProps) {
+  const [searchParams] = useSearchParams();
+  const isDraft = searchParams.get('draft') === '1';
+  const [posts, setPosts] = useState(
+    isDraft
+      ? DRAFT_BLOG_POSTS.slice(0, 3)
+      : [] as { slug: string; title: string; excerpt: string; date: string; readTime: string }[]
+  );
+
+  useEffect(() => {
+    if (isDraft) {
+      setPosts(DRAFT_BLOG_POSTS.slice(0, 3));
+      return;
+    }
+
+    let cancelled = false;
+    async function loadLatest() {
+      const { data, error } = await supabase
+        .from('blog_posts')
+        .select('slug, title, excerpt, read_time, published_at, created_at')
+        .eq('is_published', true)
+        .order('published_at', { ascending: false, nullsFirst: false })
+        .order('created_at', { ascending: false })
+        .limit(3);
+
+      if (cancelled) return;
+      if (!error && data) {
+        setPosts(
+          data.map((row) => ({
+            slug: row.slug,
+            title: row.title,
+            excerpt: row.excerpt,
+            date: new Date(row.published_at || row.created_at).toLocaleDateString('en-US', {
+              year: 'numeric',
+              month: 'short',
+              day: 'numeric',
+            }),
+            readTime: row.read_time,
+          }))
+        );
+      }
+    }
+
+    loadLatest();
+    return () => {
+      cancelled = true;
+    };
+  }, [isDraft]);
+
   return (
     <section id={id} className={sectionClass}>
       <div className="max-w-4xl mx-auto w-full">
@@ -198,17 +248,17 @@ export function BlogPreviewSection({ id = 'blog', settings = {} }: SectionProps)
             heading={String(settings.heading ?? 'Latest Blog Posts')}
           />
           <Link
-            to="/blog"
+            to={isDraft ? '/blog?draft=1' : '/blog'}
             className="font-mono text-xs text-orange-600 dark:text-orange-500 hover:underline mb-8 shrink-0"
           >
             View all posts →
           </Link>
         </div>
         <div className="grid sm:grid-cols-3 gap-4">
-          {DRAFT_BLOG_POSTS.slice(0, 3).map((post) => (
+          {posts.map((post) => (
             <Link
               key={post.slug}
-              to={`/blog/${post.slug}`}
+              to={isDraft ? `/blog/${post.slug}?draft=1` : `/blog/${post.slug}`}
               className="group p-5 rounded-xl border border-neutral-300 dark:border-neutral-800 bg-white/60 dark:bg-neutral-950 hover:border-orange-500 transition-colors flex flex-col justify-between gap-3"
             >
               <div className="space-y-2">
