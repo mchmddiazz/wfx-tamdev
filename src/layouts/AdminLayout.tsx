@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Share2,
   Paintbrush,
+  FileText,
   ExternalLink,
   LogOut,
   Menu,
@@ -13,6 +14,7 @@ import { supabase } from '../lib/supabase';
 
 const CONTENT_NAV = [
   { to: '/admin/socials', label: 'Social Links', icon: Share2 },
+  { to: '/admin/blog', label: 'Blog Posts', icon: FileText },
 ];
 
 const SITE_NAV = [
@@ -21,6 +23,7 @@ const SITE_NAV = [
 
 const PAGE_TITLES: Record<string, string> = {
   '/admin/socials': 'Social Links | Tamdev CMS',
+  '/admin/blog': 'Blog Posts | Tamdev CMS',
   '/admin/customize': 'Themes | Tamdev CMS',
 };
 
