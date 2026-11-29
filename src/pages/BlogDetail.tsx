@@ -107,7 +107,7 @@ export default function BlogDetail() {
   }
 
   return (
-    <article className="min-h-screen bg-neutral-200 dark:bg-black text-neutral-900 dark:text-white px-6 sm:px-8 py-16 transition-colors">
+    <article className="min-h-screen bg-neutral-200 dark:bg-black text-neutral-900 dark:text-white px-6 sm:px-8 lg:pl-64 pt-20 lg:pt-16 pb-16 transition-colors">
       <div className="max-w-2xl mx-auto space-y-8">
         <Link
           to={isDraft ? '/blog?draft=1' : '/blog'}

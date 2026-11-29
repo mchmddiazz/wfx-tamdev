@@ -1,8 +1,16 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 
-export function Loading({ setIsLoading }: { setIsLoading: (loading: boolean) => void }) {
+export function Loading({
+  setIsLoading,
+  speed = 'normal',
+}: {
+  setIsLoading: (loading: boolean) => void;
+  speed?: 'normal' | 'fast';
+}) {
   const name = 'Tamdev*';
+  const charDelay = speed === 'fast' ? 85 : 220;
+  const holdDelay = speed === 'fast' ? 350 : 700;
   const [currentIndex, setCurrentIndex] = useState(0);
   const [showCursor, setShowCursor] = useState(true);
 
@@ -15,7 +23,7 @@ export function Loading({ setIsLoading }: { setIsLoading: (loading: boolean) => 
       if (i < name.length) {
         setCurrentIndex(i + 1);
         i++;
-        timeoutId = setTimeout(type, 220);
+        timeoutId = setTimeout(type, charDelay);
       }
     };
     type();
@@ -24,14 +32,14 @@ export function Loading({ setIsLoading }: { setIsLoading: (loading: boolean) => 
       clearInterval(cursorInterval);
       clearTimeout(timeoutId);
     };
-  }, [name, setIsLoading]);
+  }, [name, setIsLoading, charDelay]);
 
   useEffect(() => {
     if (currentIndex === name.length) {
-      const doneTimeout = setTimeout(() => setIsLoading(false), 700);
+      const doneTimeout = setTimeout(() => setIsLoading(false), holdDelay);
       return () => clearTimeout(doneTimeout);
     }
-  }, [currentIndex, name.length, setIsLoading]);
+  }, [currentIndex, name.length, setIsLoading, holdDelay]);
 
   return (
     <motion.div

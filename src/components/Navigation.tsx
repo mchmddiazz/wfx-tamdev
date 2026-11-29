@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import defaultResumePdf from '../assets/resume.pdf';
 import { Menu, X } from 'lucide-react';
@@ -47,6 +48,11 @@ export default function Navigation({
       ? rawResumePdfUrl
       : undefined;
 
+  const location = useLocation();
+  const navigate = useNavigate();
+  const isHome = location.pathname === '/';
+  const isBlogRoute = location.pathname.startsWith('/blog');
+
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [, setIsScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState('intro');
@@ -59,6 +65,7 @@ export default function Navigation({
   }, []);
 
   useEffect(() => {
+    if (!isHome) return;
     const options = { root: null, rootMargin: '-50% 0px -50% 0px', threshold: 0 };
     observer.current = new IntersectionObserver((entries) => {
       entries.forEach(entry => entry.isIntersecting && setActiveSection(entry.target.id));
@@ -66,9 +73,31 @@ export default function Navigation({
     const sections = document.querySelectorAll('section[id]');
     sections.forEach(sec => observer.current?.observe(sec));
     return () => sections.forEach(sec => observer.current?.unobserve(sec));
-  }, []);
+  }, [isHome]);
 
-  const isActive = (section: string) => activeSection === section;
+  const isActive = (section: string) =>
+    isBlogRoute ? section === 'blog' : isHome && activeSection === section;
+
+  const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, sectionId: string) => {
+    setIsMenuOpen(false);
+    if (sectionId === 'blog' && !isHome) {
+      e.preventDefault();
+      navigate('/blog');
+      return;
+    }
+    if (!isHome) {
+      e.preventDefault();
+      navigate(`/#${sectionId}`);
+    }
+  };
+
+  const handleBrandClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    setIsMenuOpen(false);
+    if (!isHome) {
+      e.preventDefault();
+      navigate('/');
+    }
+  };
   const navLinkClass = (section: string) =>
     `block text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white transition-colors text-md font-gambarino tracking-tight leading-none ${
       isActive(section) ? '!text-orange-600 dark:!text-orange-600 font-medium' : ''
@@ -175,7 +204,7 @@ export default function Navigation({
                 {navItems.map(item => (
                   <motion.a
                     key={item.id}
-                    href={`#${item.id}`}
+                    href={isHome ? `#${item.id}` : `/#${item.id}`}
                     variants={linkVariants}
                     className={
                       `${mobileNavLinkClass(item.id)} py-1 pl-2 pr-6 relative transition-all flex items-center justify-between` +
@@ -183,7 +212,7 @@ export default function Navigation({
                         ? ' !text-orange-600 dark:!text-orange-600 font-medium'
                         : ' hover:pl-3')
                     }
-                    onClick={() => setIsMenuOpen(false)}
+                    onClick={(e) => handleNavClick(e, item.id)}
                   >
                     <span>{item.label}</span>
                   </motion.a>
@@ -218,7 +247,11 @@ export default function Navigation({
         className="fixed left-0 top-0 h-screen w-64 z-[101] hidden lg:flex flex-col"
       >
         <div className="p-8 flex flex-col h-full">
-          <a href="#intro" className="text-xl font-gambarino text-orange-600 dark:text-orange-600 hover:text-orange-800 dark:hover:text-orange-800 transition-colors tracking-tight leading-none">
+          <a
+            href={isHome ? '#intro' : '/'}
+            onClick={handleBrandClick}
+            className="text-xl font-gambarino text-orange-600 dark:text-orange-600 hover:text-orange-800 dark:hover:text-orange-800 transition-colors tracking-tight leading-none"
+          >
             {renderBrand()}
           </a>
           <div className="flex-1 flex flex-col justify-center space-y-4">
@@ -229,7 +262,8 @@ export default function Navigation({
                 animate={{ x: 0, opacity: 1 }}
                 transition={{ duration: 0.6, delay: 0.08 * idx }}
                 whileHover={{ x: 4 }}
-                href={`#${item.id}`}
+                href={isHome ? `#${item.id}` : `/#${item.id}`}
+                onClick={(e) => handleNavClick(e, item.id)}
                 className={`${navLinkClass(item.id)} flex items-center gap-2`}
               >
                 {isActive(item.id) && (
@@ -276,7 +310,11 @@ export default function Navigation({
         transition={{ duration: 1 }}
         className="lg:hidden fixed top-0 left-0 right-0 z-[101] flex items-center justify-between px-6 py-4 bg-gradient-to-b from-neutral-200 to-transparent dark:from-black dark:to-transparent"
       >
-        <a href="#intro" className="text-xl font-gambarino text-orange-600 dark:text-orange-600 hover:text-orange-800 dark:hover:text-orange-800 transition-colors tracking-tight leading-none">
+        <a
+          href={isHome ? '#intro' : '/'}
+          onClick={handleBrandClick}
+          className="text-xl font-gambarino text-orange-600 dark:text-orange-600 hover:text-orange-800 dark:hover:text-orange-800 transition-colors tracking-tight leading-none"
+        >
           {renderBrand()}
         </a>
         <div className="flex items-center space-x-3">

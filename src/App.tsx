@@ -1,4 +1,4 @@
-import { useState, useEffect, Suspense, lazy } from 'react';
+import { useState, useEffect, useRef, Suspense, lazy, ReactNode } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { SpeedInsights } from '@vercel/speed-insights/react';
@@ -30,30 +30,21 @@ import ThemesDashboard from './pages/admin/ThemesDashboard';
 import CustomizeSite from './pages/admin/CustomizeSite';
 import CustomizePreview from './pages/admin/CustomizePreview';
 
-function PortfolioPage() {
+function usePublicSections() {
   const [searchParams] = useSearchParams();
   const previewThemeId = searchParams.get('previewThemeId');
   const isDraft = searchParams.get('draft') === '1';
-  const [isLoading, setIsLoading] = useState(true);
-  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
   const [sections, setSections] = useState<SiteSection[]>(
     isDraft ? DRAFT_DEFAULT_SECTIONS : DEFAULT_SECTIONS
   );
 
   useEffect(() => {
-    if (!isLoading) setHasLoadedOnce(true);
-  }, [isLoading]);
-
-  useEffect(() => {
-    document.title = 'Build With Passion | Tamdev* ';
-  }, []);
-
-  useEffect(() => {
     async function loadSections() {
-      // Draft mode: use static DRAFT_DEFAULT_SECTIONS, skip Supabase entirely
-      if (isDraft) return;
+      if (isDraft) {
+        setSections(DRAFT_DEFAULT_SECTIONS);
+        return;
+      }
 
-      // 1. Prefer previewThemeId if provided, else active live theme from site_themes
       const themeQuery = previewThemeId
         ? supabase.from('site_themes').select('sections').eq('id', previewThemeId).single()
         : supabase.from('site_themes').select('sections').eq('is_live', true).single();
@@ -68,7 +59,6 @@ function PortfolioPage() {
         return;
       }
 
-      // 2. Fallback to site_sections
       const { data, error } = await supabase
         .from('site_sections')
         .select('*')
@@ -91,102 +81,138 @@ function PortfolioPage() {
     .filter((s) => s.show_in_nav)
     .map((s) => ({ id: s.anchor_id, label: s.nav_label }));
 
-  return (
-    <div className="min-h-screen bg-neutral-200 dark:bg-black transition-colors relative z-0">
-      <AnimatePresence mode="wait">
-        {isLoading && !hasLoadedOnce && (
-          <Loading setIsLoading={setIsLoading} />
-        )}
-      </AnimatePresence>
+  return { headerSection, copyrightSection, visibleSections, navItems };
+}
 
-      {(!isLoading || hasLoadedOnce) && (
-        <Suspense fallback={null}>
-          <motion.div
-            key="app-content"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.3 }}
-            className="pb-safe-bottom"
-          >
-            <ScrollProgress />
-            {headerSection?.is_visible !== false && (
-              <Navigation items={navItems} settings={headerSection?.published_settings} />
-            )}
-            <main>
-              {visibleSections.map((section) => (
-                <SectionRenderer key={section.id} section={section} mode="published" />
-              ))}
-            </main>
-            {copyrightSection
-              ? copyrightSection.is_visible && (
-                  <Copyright settings={copyrightSection.published_settings} />
-                )
-              : <Copyright />}
-          </motion.div>
-        </Suspense>
-      )}
+function PublicChrome({ children }: { children: ReactNode }) {
+  const { headerSection, copyrightSection, navItems } = usePublicSections();
+
+  return (
+    <div className="min-h-screen bg-neutral-200 dark:bg-black transition-colors relative z-0 pb-safe-bottom">
+      <ScrollProgress />
+      <Suspense fallback={null}>
+        {headerSection?.is_visible !== false && (
+          <Navigation items={navItems} settings={headerSection?.published_settings} />
+        )}
+        {children}
+      </Suspense>
+      {copyrightSection
+        ? copyrightSection.is_visible && (
+            <Copyright settings={copyrightSection.published_settings} />
+          )
+        : <Copyright />}
     </div>
+  );
+}
+
+function PortfolioPage() {
+  const { visibleSections } = usePublicSections();
+
+  useEffect(() => {
+    document.title = 'Build With Passion | Tamdev* ';
+  }, []);
+
+  return (
+    <PublicChrome>
+      <main>
+        {visibleSections.map((section) => (
+          <SectionRenderer key={section.id} section={section} mode="published" />
+        ))}
+      </main>
+    </PublicChrome>
   );
 }
 
 function AnimatedAppRoutes() {
   const location = useLocation();
+  const isPublicRoute =
+    !location.pathname.startsWith('/admin') && location.pathname !== '/wfx-login';
+
+  const [isLoading, setIsLoading] = useState(isPublicRoute);
+  const [loadingSpeed, setLoadingSpeed] = useState<'normal' | 'fast'>('normal');
+  const prevPathRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!isPublicRoute) {
+      setIsLoading(false);
+      prevPathRef.current = location.pathname;
+      return;
+    }
+
+    if (prevPathRef.current !== null && prevPathRef.current !== location.pathname) {
+      setLoadingSpeed('fast');
+      setIsLoading(true);
+    }
+    prevPathRef.current = location.pathname;
+  }, [location.pathname, isPublicRoute]);
 
   return (
-    <AnimatePresence mode="wait">
-      <motion.div
-        key={location.pathname.startsWith('/admin') ? 'admin' : location.pathname}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.25 }}
-      >
-        <Routes location={location} key={location.pathname}>
-          {/* Public Portfolio with Intro Loader */}
-          <Route path="/" element={<PortfolioPage />} />
-
-          {/* Blog Routes */}
-          <Route
-            path="/blog"
-            element={
-              <Suspense fallback={null}>
-                <BlogList />
-              </Suspense>
-            }
+    <>
+      <AnimatePresence mode="wait">
+        {isLoading && (
+          <Loading
+            key={location.pathname}
+            setIsLoading={setIsLoading}
+            speed={loadingSpeed}
           />
-          <Route
-            path="/blog/:slug"
-            element={
-              <Suspense fallback={null}>
-                <BlogDetail />
-              </Suspense>
-            }
-          />
+        )}
+      </AnimatePresence>
 
-          {/* Admin Login Route */}
-          <Route path="/wfx-login" element={<Login />} />
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={location.pathname.startsWith('/admin') ? 'admin' : location.pathname}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.25 }}
+        >
+          <Routes location={location} key={location.pathname}>
+            {/* Public Portfolio */}
+            <Route path="/" element={<PortfolioPage />} />
 
-          {/* Protected Admin CMS Routes */}
-          <Route element={<ProtectedRoute />}>
-            <Route path="/admin/customize/editor" element={<CustomizeSite />} />
-            <Route path="/admin/preview" element={<CustomizePreview />} />
-            <Route element={<AdminLayout />}>
-              <Route path="/admin/projects" element={<Navigate to="/admin/customize" replace />} />
-              <Route path="/admin/profile" element={<Navigate to="/admin/customize" replace />} />
-              <Route path="/admin/socials" element={<ManageSocials />} />
-              <Route path="/admin/blog" element={<ManageBlogPosts />} />
-              <Route path="/admin/blog/new" element={<BlogPostEditor />} />
-              <Route path="/admin/blog/:id" element={<BlogPostEditor />} />
-              <Route path="/admin/experience" element={<Navigate to="/admin/customize" replace />} />
-              <Route path="/admin/customize" element={<ThemesDashboard />} />
+            {/* Blog Routes with shared Portfolio Sidebar & Footer */}
+            <Route
+              path="/blog"
+              element={
+                <PublicChrome>
+                  <BlogList />
+                </PublicChrome>
+              }
+            />
+            <Route
+              path="/blog/:slug"
+              element={
+                <PublicChrome>
+                  <BlogDetail />
+                </PublicChrome>
+              }
+            />
+
+            {/* Admin Login Route */}
+            <Route path="/wfx-login" element={<Login />} />
+
+            {/* Protected Admin CMS Routes */}
+            <Route element={<ProtectedRoute />}>
+              <Route path="/admin/customize/editor" element={<CustomizeSite />} />
+              <Route path="/admin/preview" element={<CustomizePreview />} />
+              <Route element={<AdminLayout />}>
+                <Route path="/admin/projects" element={<Navigate to="/admin/customize" replace />} />
+                <Route path="/admin/profile" element={<Navigate to="/admin/customize" replace />} />
+                <Route path="/admin/socials" element={<ManageSocials />} />
+                <Route path="/admin/blog" element={<ManageBlogPosts />} />
+                <Route path="/admin/blog/new" element={<BlogPostEditor />} />
+                <Route path="/admin/blog/:id" element={<BlogPostEditor />} />
+                <Route path="/admin/experience" element={<Navigate to="/admin/customize" replace />} />
+                <Route path="/admin/customize" element={<ThemesDashboard />} />
+              </Route>
             </Route>
-          </Route>
 
-          {/* Fallback */}
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </motion.div>
-    </AnimatePresence>
+            {/* Fallback */}
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </motion.div>
+      </AnimatePresence>
+    </>
   );
 }
 
