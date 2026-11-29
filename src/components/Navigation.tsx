@@ -66,14 +66,39 @@ export default function Navigation({
 
   useEffect(() => {
     if (!isHome) return;
-    const options = { root: null, rootMargin: '-50% 0px -50% 0px', threshold: 0 };
+
+    const observed = new Set<Element>();
+    const options = { root: null, rootMargin: '-45% 0px -45% 0px', threshold: 0 };
     observer.current = new IntersectionObserver((entries) => {
-      entries.forEach(entry => entry.isIntersecting && setActiveSection(entry.target.id));
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          setActiveSection(entry.target.id);
+        }
+      });
     }, options);
-    const sections = document.querySelectorAll('section[id]');
-    sections.forEach(sec => observer.current?.observe(sec));
-    return () => sections.forEach(sec => observer.current?.unobserve(sec));
-  }, [isHome]);
+
+    const observeSections = () => {
+      document.querySelectorAll('section[id]').forEach((sec) => {
+        if (!observed.has(sec)) {
+          observed.add(sec);
+          observer.current?.observe(sec);
+        }
+      });
+    };
+
+    observeSections();
+
+    const mutObserver = new MutationObserver(() => {
+      observeSections();
+    });
+    mutObserver.observe(document.body, { childList: true, subtree: true });
+
+    return () => {
+      mutObserver.disconnect();
+      observed.forEach((sec) => observer.current?.unobserve(sec));
+      observer.current?.disconnect();
+    };
+  }, [isHome, navItems]);
 
   const isActive = (section: string) =>
     isBlogRoute ? section === 'blog' : isHome && activeSection === section;

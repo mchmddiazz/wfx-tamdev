@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { FileText } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { DRAFT_BLOG_POSTS } from '../data/blogPosts';
 import { SectionSettings } from '../types/cms';
@@ -195,13 +196,22 @@ export function BlogPreviewSection({ id = 'blog', settings = {} }: SectionProps)
   const isDraft = searchParams.get('draft') === '1';
   const [posts, setPosts] = useState(
     isDraft
-      ? DRAFT_BLOG_POSTS.slice(0, 3)
-      : [] as { slug: string; title: string; excerpt: string; date: string; readTime: string }[]
+      ? DRAFT_BLOG_POSTS.slice(0, 3).map((p) => ({ ...p, coverImageUrl: null as string | null }))
+      : ([] as {
+          slug: string;
+          title: string;
+          excerpt: string;
+          date: string;
+          readTime: string;
+          coverImageUrl?: string | null;
+        }[])
   );
 
   useEffect(() => {
     if (isDraft) {
-      setPosts(DRAFT_BLOG_POSTS.slice(0, 3));
+      setPosts(
+        DRAFT_BLOG_POSTS.slice(0, 3).map((p) => ({ ...p, coverImageUrl: null }))
+      );
       return;
     }
 
@@ -209,7 +219,7 @@ export function BlogPreviewSection({ id = 'blog', settings = {} }: SectionProps)
     async function loadLatest() {
       const { data, error } = await supabase
         .from('blog_posts')
-        .select('slug, title, excerpt, read_time, published_at, created_at')
+        .select('slug, title, excerpt, read_time, cover_image_url, published_at, created_at')
         .eq('is_published', true)
         .order('published_at', { ascending: false, nullsFirst: false })
         .order('created_at', { ascending: false })
@@ -228,6 +238,7 @@ export function BlogPreviewSection({ id = 'blog', settings = {} }: SectionProps)
               day: 'numeric',
             }),
             readTime: row.read_time,
+            coverImageUrl: row.cover_image_url,
           }))
         );
       }
@@ -254,27 +265,45 @@ export function BlogPreviewSection({ id = 'blog', settings = {} }: SectionProps)
             View all posts →
           </Link>
         </div>
-        <div className="grid sm:grid-cols-3 gap-4">
+        <div className="grid sm:grid-cols-3 gap-5">
           {posts.map((post) => (
             <Link
               key={post.slug}
               to={isDraft ? `/blog/${post.slug}?draft=1` : `/blog/${post.slug}`}
-              className="group p-5 rounded-xl border border-neutral-300 dark:border-neutral-800 bg-white/60 dark:bg-neutral-950 hover:border-orange-500 transition-colors flex flex-col justify-between gap-3"
+              className="group flex flex-col rounded-xl border border-neutral-300 dark:border-neutral-800 bg-white/60 dark:bg-neutral-950 hover:border-orange-500 transition-colors overflow-hidden"
             >
-              <div className="space-y-2">
-                <p className="font-mono text-[11px] text-neutral-500 dark:text-neutral-400">
-                  {post.date} · {post.readTime}
-                </p>
-                <h3 className="font-gambarino text-lg text-neutral-900 dark:text-white group-hover:text-orange-600 dark:group-hover:text-orange-500 transition-colors">
-                  {post.title}
-                </h3>
-                <p className="font-mono text-xs text-neutral-600 dark:text-neutral-400 line-clamp-3">
-                  {post.excerpt}
-                </p>
+              <div className="aspect-[16/10] w-full bg-neutral-300/60 dark:bg-neutral-900 border-b border-neutral-300/80 dark:border-neutral-800 overflow-hidden flex items-center justify-center">
+                {post.coverImageUrl ? (
+                  <img
+                    src={post.coverImageUrl}
+                    alt={post.title}
+                    className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                  />
+                ) : (
+                  <FileText
+                    size={24}
+                    className="text-neutral-400 dark:text-neutral-700 group-hover:text-orange-500 transition-colors"
+                  />
+                )}
               </div>
-              <span className="font-mono text-xs text-orange-600 dark:text-orange-500">
-                Read article →
-              </span>
+              <div className="p-5 flex-1 flex flex-col justify-between gap-3">
+                <div className="space-y-2">
+                  <p className="font-mono text-[11px] text-neutral-500 dark:text-neutral-400">
+                    {post.date} · {post.readTime}
+                  </p>
+                  <h3 className="font-gambarino text-lg text-neutral-900 dark:text-white group-hover:text-orange-600 dark:group-hover:text-orange-500 transition-colors line-clamp-2">
+                    {post.title}
+                  </h3>
+                  {post.excerpt && (
+                    <p className="font-mono text-xs text-neutral-600 dark:text-neutral-400 line-clamp-3">
+                      {post.excerpt}
+                    </p>
+                  )}
+                </div>
+                <span className="font-mono text-xs text-orange-600 dark:text-orange-500">
+                  Read article →
+                </span>
+              </div>
             </Link>
           ))}
         </div>
