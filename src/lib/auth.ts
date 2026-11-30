@@ -28,5 +28,10 @@ export async function checkIsAdmin(
     .eq('user_id', userId)
     .maybeSingle();
 
-  return Boolean(data && !error);
+  if (error) {
+    console.error('[checkIsAdmin] admin_users lookup failed:', error);
+    return false;
+  }
+
+  return Boolean(data);
 }

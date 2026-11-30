@@ -8,7 +8,7 @@ export function ProtectedRoute() {
   const [session, setSession] = useState<Session | null>(null);
   const [sessionLoaded, setSessionLoaded] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [checkingAdmin, setCheckingAdmin] = useState(false);
+  const [checkedUserId, setCheckedUserId] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -33,29 +33,23 @@ export function ProtectedRoute() {
     };
   }, []);
 
-  const userId = session?.user?.id;
+  const userId = session?.user?.id ?? null;
 
   useEffect(() => {
-    if (!sessionLoaded) return;
-
-    if (!userId) {
-      setIsAdmin(false);
-      setCheckingAdmin(false);
-      return;
-    }
+    if (!sessionLoaded || !userId) return;
 
     let active = true;
-    setCheckingAdmin(true);
 
     checkIsAdmin(userId, supabase)
       .then((admin) => {
-        if (active) setIsAdmin(admin);
+        if (!active) return;
+        setIsAdmin(admin);
+        setCheckedUserId(userId);
       })
       .catch(() => {
-        if (active) setIsAdmin(false);
-      })
-      .finally(() => {
-        if (active) setCheckingAdmin(false);
+        if (!active) return;
+        setIsAdmin(false);
+        setCheckedUserId(userId);
       });
 
     return () => {
@@ -63,7 +57,9 @@ export function ProtectedRoute() {
     };
   }, [sessionLoaded, userId]);
 
-  if (!sessionLoaded || checkingAdmin) {
+  const isCheckingAdmin = Boolean(userId && checkedUserId !== userId);
+
+  if (!sessionLoaded || isCheckingAdmin) {
     return <div className="p-8 text-center">Checking session...</div>;
   }
 
