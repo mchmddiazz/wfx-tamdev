@@ -38,6 +38,8 @@ function usePublicSections() {
   const [sections, setSections] = useState<SiteSection[]>(
     isDraft ? DRAFT_DEFAULT_SECTIONS : DEFAULT_SECTIONS
   );
+  // Bump this to force a re-fetch after a hot-reload signal
+  const [reloadTick, setReloadTick] = useState(0);
 
   useEffect(() => {
     async function loadSections() {
@@ -48,7 +50,7 @@ function usePublicSections() {
 
       const themeQuery = previewThemeId
         ? supabase.from('site_themes').select('sections').eq('id', previewThemeId).single()
-        : supabase.from('site_themes').select('sections').eq('is_live', true).single();
+        : supabase.from('public_site_themes').select('sections').eq('is_live', true).single();
 
       const { data: themeData, error: themeErr } = await themeQuery;
 
@@ -61,16 +63,39 @@ function usePublicSections() {
       }
 
       const { data, error } = await supabase
-        .from('site_sections')
-        .select('*')
+        .from('public_site_sections')
+        .select('id, type, nav_label, anchor_id, show_in_nav, is_visible, sort_order, published_settings, updated_at')
         .eq('is_visible', true)
         .order('sort_order', { ascending: true });
 
       if (!error && data && data.length > 0) {
-        setSections(data);
+        setSections(data as SiteSection[]);
       }
     }
     loadSections();
+  }, [previewThemeId, isDraft, reloadTick]);
+
+  // Hot-reload: listen for save events from the editor in other tabs
+  useEffect(() => {
+    if (isDraft) return;
+    let bc: BroadcastChannel;
+    try {
+      bc = new BroadcastChannel('tamdev_theme');
+      bc.onmessage = (e) => {
+        if (e.data?.type !== 'TAMDEV_THEME_SAVED') return;
+        const { themeId: savedId, publish } = e.data;
+        // Re-fetch when: the saved theme matches what we're previewing,
+        // or it was published (which changes the live theme for everyone).
+        const isRelevant =
+          publish ||
+          (previewThemeId && savedId === previewThemeId) ||
+          (!previewThemeId && !savedId);
+        if (isRelevant) setReloadTick((t) => t + 1);
+      };
+    } catch {
+      // BroadcastChannel not supported — no-op
+    }
+    return () => { try { bc?.close(); } catch { /* ignore */ } };
   }, [previewThemeId, isDraft]);
 
   const headerSection = sections.find((s) => s.type === 'header');
@@ -132,6 +157,15 @@ function AnimatedAppRoutes() {
   const [isLoading, setIsLoading] = useState(isPublicRoute);
   const [loadingSpeed, setLoadingSpeed] = useState<'normal' | 'fast'>('normal');
   const prevPathRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.parent !== window) {
+      window.parent.postMessage(
+        { type: 'TAMDEV_PREVIEW_ROUTE', path: location.pathname },
+        window.location.origin
+      );
+    }
+  }, [location.pathname]);
 
   useEffect(() => {
     if (!isPublicRoute) {
@@ -196,6 +230,8 @@ function AnimatedAppRoutes() {
             <Route element={<ProtectedRoute />}>
               <Route path="/admin/customize/editor" element={<CustomizeSite />} />
               <Route path="/admin/preview" element={<CustomizePreview />} />
+              <Route path="/admin/preview/blog" element={<CustomizePreview />} />
+              <Route path="/admin/preview/blog/:slug" element={<CustomizePreview />} />
               <Route element={<AdminLayout />}>
                 <Route path="/admin/projects" element={<Navigate to="/admin/customize" replace />} />
                 <Route path="/admin/profile" element={<Navigate to="/admin/customize" replace />} />
