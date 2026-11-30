@@ -24,3 +24,13 @@ test('vercel.json CSP script-src does not allow unsafe-inline', () => {
   assert.equal(scriptSrc.includes("'unsafe-inline'"), false);
   assert.match(scriptSrc, /https:\/\/va\.vercel-scripts\.com/);
 });
+
+test('public_site_themes view filters out hidden sections', () => {
+  const migrationSql = fs.readFileSync(
+    path.join(root, 'supabase/migrations/20261202_filter_hidden_theme_sections.sql'),
+    'utf8',
+  );
+  assert.match(migrationSql, /create or replace view public\.public_site_themes/i);
+  assert.match(migrationSql, /is_visible/);
+  assert.match(migrationSql, /where\s+coalesce\(\(elem->>'is_visible'\)::boolean,\s*true\)\s*=\s*true/i);
+});

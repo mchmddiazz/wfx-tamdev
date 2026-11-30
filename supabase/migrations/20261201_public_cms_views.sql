@@ -47,6 +47,7 @@ select
         )
       )
       from jsonb_array_elements(t.sections) as elem
+      where coalesce((elem->>'is_visible')::boolean, true) = true
     ),
     '[]'::jsonb
   ) as sections,
