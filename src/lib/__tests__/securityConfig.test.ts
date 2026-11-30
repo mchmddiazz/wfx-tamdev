@@ -34,3 +34,22 @@ test('public_site_themes view filters out hidden sections', () => {
   assert.match(migrationSql, /is_visible/);
   assert.match(migrationSql, /where\s+coalesce\(\(elem->>'is_visible'\)::boolean,\s*true\)\s*=\s*true/i);
 });
+
+test('storage listing policy enforces public.is_admin() regardless of migration order', () => {
+  const tightenSql = fs.readFileSync(
+    path.join(root, 'supabase/migrations/20261201_tighten_storage_list_policy.sql'),
+    'utf8',
+  );
+  const ensureSql = fs.readFileSync(
+    path.join(root, 'supabase/migrations/20261202_ensure_admin_storage_list_policy.sql'),
+    'utf8',
+  );
+  assert.equal(
+    /using\s*\(\s*bucket_id\s*=\s*'portfolio-media'\s*\)\s*;/i.test(tightenSql),
+    false,
+    '20261201_tighten_storage_list_policy.sql must not grant non-admin authenticated listing',
+  );
+  assert.match(tightenSql, /public\.is_admin\(\)/);
+  assert.match(ensureSql, /drop policy if exists "Authenticated read portfolio-media objects" on storage\.objects/i);
+  assert.match(ensureSql, /bucket_id = 'portfolio-media' and public\.is_admin\(\)/i);
+});
