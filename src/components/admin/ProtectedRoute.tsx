@@ -68,11 +68,11 @@ export function ProtectedRoute() {
   }
 
   if (!session) {
-    return <Navigate to="/admin/login" replace />;
+    return <Navigate to="/wfx-login" replace />;
   }
 
   if (!isAdmin) {
-    return <Navigate to="/admin/login" state={{ unauthorized: true }} replace />;
+    return <Navigate to="/wfx-login" state={{ unauthorized: true }} replace />;
   }
 
   return <Outlet />;
