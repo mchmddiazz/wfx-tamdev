@@ -13,3 +13,14 @@ test('public portfolio pages query public_site_themes and public_site_sections',
   assert.match(blogListSrc, /\.from\(['"]public_site_themes['"]\)/);
   assert.match(blogListSrc, /\.from\(['"]public_site_sections['"]\)/);
 });
+
+test('vercel.json CSP script-src does not allow unsafe-inline', () => {
+  const vercel = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
+  const headers = vercel.headers?.[0]?.headers ?? [];
+  const csp = headers.find((h: { key: string; value: string }) => h.key === 'Content-Security-Policy');
+  assert.ok(csp, 'Content-Security-Policy header must exist');
+  const scriptSrc = csp.value.split(';').find((d: string) => d.trim().startsWith('script-src'));
+  assert.ok(scriptSrc, 'script-src directive must exist');
+  assert.equal(scriptSrc.includes("'unsafe-inline'"), false);
+  assert.match(scriptSrc, /https:\/\/va\.vercel-scripts\.com/);
+});
