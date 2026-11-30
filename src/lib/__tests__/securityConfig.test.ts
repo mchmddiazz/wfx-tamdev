@@ -53,3 +53,14 @@ test('storage listing policy enforces public.is_admin() regardless of migration 
   assert.match(ensureSql, /drop policy if exists "Authenticated read portfolio-media objects" on storage\.objects/i);
   assert.match(ensureSql, /bucket_id = 'portfolio-media' and public\.is_admin\(\)/i);
 });
+
+test('DraftSections, Certificates, and Navigation sanitize CMS-controlled URLs', () => {
+  for (const relPath of [
+    'src/components/DraftSections.tsx',
+    'src/components/Certificates.tsx',
+    'src/components/Navigation.tsx',
+  ]) {
+    const src = fs.readFileSync(path.join(root, relPath), 'utf8');
+    assert.match(src, /sanitizeHref\(/, `${relPath} must call sanitizeHref`);
+  }
+});

@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
+import { sanitizeHref } from '../lib/urlSafety';
 import defaultResumePdf from '../assets/resume.pdf';
 import { Menu, X } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
@@ -200,7 +201,10 @@ export default function Navigation({
         .single();
 
       if (active && !error && data?.resume_pdf_url) {
-        setFallbackResumeUrl(data.resume_pdf_url);
+        const safeFallback = sanitizeHref(data.resume_pdf_url, { allowHash: false, fallback: '' });
+        if (safeFallback) {
+          setFallbackResumeUrl(safeFallback);
+        }
       }
     }
     loadResume();
@@ -209,7 +213,7 @@ export default function Navigation({
     };
   }, [resumePdfUrl]);
 
-  const resumeUrl = resumePdfUrl || fallbackResumeUrl;
+  const resumeUrl = sanitizeHref(resumePdfUrl, { allowHash: false, fallback: '' }) || fallbackResumeUrl;
 
   return (
     <>

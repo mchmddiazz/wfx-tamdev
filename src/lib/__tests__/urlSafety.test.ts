@@ -50,3 +50,23 @@ test('respects allowHash and allowRelative options', () => {
     true,
   );
 });
+
+test('sanitizes services CTA, certificate URL, and resume URL sinks against XSS payloads', () => {
+  const payloads = [
+    'javascript:alert(1)',
+    '  JaVaScRiPt:alert(1)',
+    'java\nscript:alert(1)',
+    'data:text/html,<script>alert(1)</script>',
+  ];
+  for (const bad of payloads) {
+    assert.equal(sanitizeHref(bad, { fallback: '#contact' }), '#contact');
+    assert.equal(
+      sanitizeHref(bad, { allowHash: false, allowRelative: false, fallback: '' }),
+      '',
+    );
+    assert.equal(
+      sanitizeHref(bad, { allowHash: false, fallback: '' }) || '/assets/resume.pdf',
+      '/assets/resume.pdf',
+    );
+  }
+});
