@@ -2,6 +2,7 @@ import { useEffect, useState, FormEvent } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '../../lib/supabase';
 import { uploadPortfolioFile } from '../../lib/storage';
+import { isSafeHref } from '../../lib/urlSafety';
 import { Project } from '../../types/cms';
 import { LEGACY_PROJECTS } from '../../data/LegacyProjects';
 
@@ -134,14 +135,27 @@ export default function ManageProjects() {
         return;
       }
 
+      const trimmedLiveUrl = liveUrl.trim();
+      const trimmedRepoUrl = repoUrl.trim();
+      if (trimmedLiveUrl && !isSafeHref(trimmedLiveUrl, { allowHash: false, allowRelative: false })) {
+        alert('Live URL must be a valid https:// or http:// link.');
+        setSaving(false);
+        return;
+      }
+      if (trimmedRepoUrl && !isSafeHref(trimmedRepoUrl, { allowHash: false, allowRelative: false })) {
+        alert('Repository URL must be a valid https:// or http:// link.');
+        setSaving(false);
+        return;
+      }
+
       const payload = {
         title,
         slug: slug || generateSlug(title),
         category,
         description,
         thumbnail_url: finalThumbnailUrl,
-        live_url: liveUrl || null,
-        repo_url: repoUrl || null,
+        live_url: trimmedLiveUrl || null,
+        repo_url: trimmedRepoUrl || null,
         tech_stack: techStackInput
           .split(',')
           .map((t) => t.trim())

@@ -1,5 +1,5 @@
-import { useEffect, useState, useRef } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import React, { useEffect, useState, useRef } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowUp,
@@ -21,6 +21,13 @@ import {
   BookOpen,
   Keyboard,
   HelpCircle,
+  ChevronDown,
+  ChevronRight,
+  LayoutDashboard,
+  FileText,
+  Newspaper,
+  Search,
+  Star,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import {
@@ -32,7 +39,9 @@ import {
 import { SECTION_REGISTRY, DEFAULT_SECTIONS } from '../../lib/sectionRegistry';
 import { normalizeThemeSections } from '../../lib/themeUtils';
 import { StorageFolder, uploadPortfolioFile } from '../../lib/storage';
+import { isSafeHref } from '../../lib/urlSafety';
 import { BlockListEditor } from '../../components/admin/BlockListEditor';
+import { ConfirmDialog } from '../../components/admin/ConfirmDialog';
 import { LEGACY_WORK_EXPERIENCES } from '../../data/LegacyWorkExperiences';
 import { LEGACY_PROJECTS } from '../../data/LegacyProjects';
 
@@ -43,12 +52,15 @@ const DEFAULT_ABOUT_BIO =
 type SidebarView = 'list' | 'add' | 'inspect';
 
 export default function CustomizeSite() {
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const themeId = searchParams.get('themeId');
 
   const [themeName, setThemeName] = useState('Tamdev Portfolio');
   const [isThemeLive, setIsThemeLive] = useState(true);
   const [sections, setSections] = useState<SiteSection[]>([]);
+  const [savedSnapshot, setSavedSnapshot] = useState<string>('');
+  const [pendingLeavePath, setPendingLeavePath] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
@@ -56,11 +68,16 @@ export default function CustomizeSite() {
   const [tableMissing, setTableMissing] = useState(false);
 
   const [sidebarView, setSidebarView] = useState<SidebarView>('list');
+  const [previewRoute, setPreviewRoute] = useState<string>('/');
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 768 : true
   );
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const moreMenuRef = useRef<HTMLDivElement | null>(null);
+  const [pageMenuOpen, setPageMenuOpen] = useState(false);
+  const pageMenuRef = useRef<HTMLDivElement | null>(null);
+  const [pageSubMenu, setPageSubMenu] = useState<string | null>(null);
+  const [pageSearch, setPageSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [previewMode, setPreviewMode] = useState<'desktop' | 'mobile'>('desktop');
   const [uploadingField, setUploadingField] = useState<string | null>(null);
@@ -91,6 +108,28 @@ export default function CustomizeSite() {
     };
   }, [moreMenuOpen]);
 
+  useEffect(() => {
+    if (!pageMenuOpen) {
+      setPageSubMenu(null);
+      setPageSearch('');
+      return;
+    }
+    const handleClickOutside = (e: MouseEvent) => {
+      if (pageMenuRef.current && !pageMenuRef.current.contains(e.target as Node)) {
+        setPageMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPageMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [pageMenuOpen]);
+
   // Sync sections & selection to preview iframe
   const postPreviewUpdate = (nextSections: SiteSection[], nextSelectedId: string | null) => {
     iframeRef.current?.contentWindow?.postMessage(
@@ -102,6 +141,70 @@ export default function CustomizeSite() {
       window.location.origin
     );
   };
+
+  // Page switcher — the pages available to preview
+  type SubPage = { key: string; label: string; path: string; subtitle?: string };
+  type PreviewPage = {
+    key: string;
+    label: string;
+    path: string;
+    icon: React.ReactNode;
+    subPages?: SubPage[];
+  };
+  const PREVIEW_PAGES: PreviewPage[] = [
+    {
+      key: 'home',
+      label: 'Home page',
+      path: '/admin/preview',
+      icon: <LayoutDashboard size={14} />,
+    },
+    {
+      key: 'blog',
+      label: 'Blog',
+      path: '/admin/preview/blog',
+      icon: <Newspaper size={14} />,
+      subPages: [
+        { key: 'default-blog', label: 'Default blog', path: '/admin/preview/blog', subtitle: 'Blog post list page' },
+      ],
+    },
+    {
+      key: 'blog-detail',
+      label: 'Blog Post',
+      path: '/admin/preview/blog/sd-wan-failover-lessons',
+      icon: <FileText size={14} />,
+      subPages: [
+        {
+          key: 'default-blog-post',
+          label: 'Default blog post',
+          path: '/admin/preview/blog/sd-wan-failover-lessons',
+          subtitle: 'Assigned to all blog posts',
+        },
+      ],
+    },
+  ];
+  const activePage = PREVIEW_PAGES.find((p) => {
+    if (p.key === 'home') return !previewRoute.startsWith('/blog');
+    if (p.key === 'blog-detail') return previewRoute.startsWith('/blog/');
+    return previewRoute === '/blog';
+  }) ?? PREVIEW_PAGES[0];
+
+  const navigatePreview = (path: string) => {
+    setPageMenuOpen(false);
+    if (iframeRef.current) {
+      iframeRef.current.src = path;
+    }
+  };
+
+  // Filter top-level pages by search (sub-pages not shown in level 1)
+  const filteredPages = pageSearch.trim()
+    ? PREVIEW_PAGES.filter((p) =>
+        p.label.toLowerCase().includes(pageSearch.toLowerCase())
+      )
+    : PREVIEW_PAGES;
+
+  const activeSubPage = pageSubMenu
+    ? PREVIEW_PAGES.find((p) => p.key === pageSubMenu)
+    : null;
 
   useEffect(() => {
     postPreviewUpdate(sections, selectedId);
@@ -116,6 +219,20 @@ export default function CustomizeSite() {
         setSelectedId(event.data.id);
         setSidebarView('inspect');
         setSidebarOpen(true);
+      } else if (event.data?.type === 'TAMDEV_PREVIEW_ROUTE' && typeof event.data.path === 'string') {
+        const nextPath = event.data.path;
+        setPreviewRoute(nextPath);
+        const blogSec = sections.find((s) => s.type === 'blog_page');
+        if (nextPath.startsWith('/blog')) {
+          if (blogSec) {
+            setSelectedId(blogSec.id);
+            setSidebarView('inspect');
+            setSidebarOpen(true);
+          }
+        } else if (blogSec && selectedId === blogSec.id) {
+          setSelectedId(null);
+          setSidebarView('list');
+        }
       }
     };
     window.addEventListener('message', handleMessage);
@@ -140,7 +257,9 @@ export default function CustomizeSite() {
         Array.isArray(themeData.sections) && themeData.sections.length > 0
           ? themeData.sections
           : DEFAULT_SECTIONS;
-      setSections(normalizeThemeSections(rawSections));
+      const normalized = normalizeThemeSections(rawSections);
+      setSections(normalized);
+      setSavedSnapshot(JSON.stringify(normalized));
       setLoading(false);
       return;
     }
@@ -151,21 +270,41 @@ export default function CustomizeSite() {
       .select('*')
       .order('sort_order', { ascending: true });
 
+    let nextSections: SiteSection[];
     if (error) {
       setTableMissing(true);
-      setSections(normalizeThemeSections(DEFAULT_SECTIONS));
+      nextSections = normalizeThemeSections(DEFAULT_SECTIONS);
     } else if (data && data.length > 0) {
       setTableMissing(false);
-      setSections(normalizeThemeSections(data));
+      nextSections = normalizeThemeSections(data);
     } else {
       setTableMissing(false);
-      setSections(normalizeThemeSections(DEFAULT_SECTIONS));
+      nextSections = normalizeThemeSections(DEFAULT_SECTIONS);
     }
+    setSections(nextSections);
+    setSavedSnapshot(JSON.stringify(nextSections));
     setLoading(false);
   };
 
   const selectedSection = sections.find((s) => s.id === selectedId) || null;
-  const hasDraftChanges = sections.some((s) => s.has_unpublished_changes);
+  const hasUnsavedEdits = Boolean(savedSnapshot) && JSON.stringify(sections) !== savedSnapshot;
+  const hasDraftChanges = hasUnsavedEdits || sections.some((s) => s.has_unpublished_changes);
+
+  useEffect(() => {
+    if (!hasUnsavedEdits) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [hasUnsavedEdits]);
+
+  const handleGuardedLink = (e: React.MouseEvent, path: string) => {
+    if (!hasUnsavedEdits) return;
+    e.preventDefault();
+    setPendingLeavePath(path);
+  };
 
   const showToast = (msg: string) => {
     setStatusMsg(msg);
@@ -397,6 +536,16 @@ export default function CustomizeSite() {
       return;
     }
 
+    for (const s of sections) {
+      const ctaHref = s.draft_settings?.ctaHref;
+      if (typeof ctaHref === 'string' && ctaHref.trim() !== '' && !isSafeHref(ctaHref)) {
+        alert(
+          `Invalid CTA link in "${s.nav_label || s.type}". Use https://, http://, mailto:, tel:, #anchor, or /path.`,
+        );
+        return;
+      }
+    }
+
     publish ? setPublishing(true) : setSaving(true);
 
     try {
@@ -465,6 +614,14 @@ export default function CustomizeSite() {
       }
 
       await fetchSections();
+      // Hot-reload: notify all open tabs (ThemesDashboard preview + public site tabs)
+      try {
+        const bc = new BroadcastChannel('tamdev_theme');
+        bc.postMessage({ type: 'TAMDEV_THEME_SAVED', themeId: themeId ?? null, publish });
+        bc.close();
+      } catch {
+        // BroadcastChannel not supported — no-op
+      }
       showToast(publish ? 'Published to live site!' : 'Changes saved!');
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to save changes';
@@ -484,9 +641,11 @@ export default function CustomizeSite() {
 
   const headerSection = sections.find((s) => s.type === 'header');
   const copyrightSection = sections.find((s) => s.type === 'copyright');
+  const blogPageSection = sections.find((s) => s.type === 'blog_page');
   const middleSections = sections.filter(
-    (s) => s.type !== 'header' && s.type !== 'copyright'
+    (s) => s.type !== 'header' && s.type !== 'copyright' && s.type !== 'blog_page'
   );
+  const isBlogPreviewRoute = previewRoute.startsWith('/blog');
 
   return (
     <div className="h-screen flex flex-col bg-neutral-950 text-neutral-100 overflow-hidden">
@@ -497,6 +656,7 @@ export default function CustomizeSite() {
           <div className="flex items-center gap-1.5 shrink-0">
             <Link
               to="/admin/customize"
+              onClick={(e) => handleGuardedLink(e, '/admin/customize')}
               title="Back to Themes"
               aria-label="Back to Themes"
               className="h-8 w-8 md:w-auto md:px-3 inline-flex items-center justify-center gap-1.5 text-xs text-neutral-300 hover:text-white rounded-lg border border-neutral-700 bg-neutral-800 hover:bg-neutral-700 transition"
@@ -537,7 +697,7 @@ export default function CustomizeSite() {
           </div>
         </div>
 
-        {/* Center (Desktop): Active Theme Name + Status */}
+        {/* Center (Desktop): Active Theme Name + Status + Page Switcher */}
         <div className="hidden md:flex items-center justify-center gap-2.5 min-w-0">
           <span className="font-bold text-sm text-orange-500 tracking-tight truncate max-w-[220px]">
             {themeName}
@@ -551,6 +711,143 @@ export default function CustomizeSite() {
           >
             {isThemeLive ? (hasDraftChanges ? 'Unsaved' : 'Live') : 'Draft'}
           </span>
+
+          {/* Page Switcher Dropdown */}
+          <div className="relative" ref={pageMenuRef}>
+            <button
+              type="button"
+              onClick={() => setPageMenuOpen((prev) => !prev)}
+              aria-expanded={pageMenuOpen}
+              aria-label="Switch preview page"
+              className={`h-8 px-3 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg border transition ${
+                pageMenuOpen
+                  ? 'bg-neutral-700 text-white border-neutral-600'
+                  : 'bg-neutral-800 text-neutral-200 border-neutral-700 hover:bg-neutral-700 hover:text-white'
+              }`}
+            >
+              <span className="text-neutral-400">{activePage.icon}</span>
+              <span>{activePage.label}</span>
+              <ChevronDown
+                size={12}
+                className={`text-neutral-400 transition-transform ${pageMenuOpen ? 'rotate-180' : ''}`}
+              />
+            </button>
+
+            {pageMenuOpen && (
+              <div
+                role="menu"
+                className="absolute left-1/2 -translate-x-1/2 mt-2 w-64 rounded-2xl border border-neutral-800 bg-neutral-900 shadow-2xl z-50 text-xs overflow-hidden"
+              >
+                {/* Search */}
+                <div className="p-2 border-b border-neutral-800">
+                  <div className="relative">
+                    <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-neutral-500 pointer-events-none" />
+                    <input
+                      type="text"
+                      placeholder="Search pages"
+                      value={pageSearch}
+                      onChange={(e) => { setPageSearch(e.target.value); setPageSubMenu(null); }}
+                      className="w-full pl-7 pr-3 py-1.5 rounded-lg bg-neutral-800 border border-neutral-700 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-neutral-500"
+                      autoFocus
+                    />
+                  </div>
+                </div>
+
+                {/* Level 1: page list */}
+                {!pageSubMenu && (
+                  <div className="py-1.5 max-h-72 overflow-y-auto">
+                    {filteredPages.map((page) => {
+                      const isActive = activePage.key === page.key;
+                      const hasSub = Boolean(page.subPages?.length);
+                      return (
+                        <button
+                          key={page.key}
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            if (hasSub) {
+                              setPageSubMenu(page.key);
+                            } else {
+                              navigatePreview(page.path);
+                            }
+                          }}
+                          className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left transition ${
+                            isActive && !hasSub
+                              ? 'bg-neutral-800 text-white'
+                              : 'text-neutral-300 hover:bg-neutral-800 hover:text-white'
+                          }`}
+                        >
+                          <span className={isActive ? 'text-orange-400' : 'text-neutral-400'}>
+                            {page.icon}
+                          </span>
+                          <span className="flex-1 font-medium">{page.label}</span>
+                          {hasSub ? (
+                            <ChevronRight size={13} className="text-neutral-500 shrink-0" />
+                          ) : isActive ? (
+                            <Check size={12} className="text-orange-400 shrink-0" />
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                    {filteredPages.length === 0 && (
+                      <p className="px-3.5 py-3 text-neutral-500">No pages found.</p>
+                    )}
+                  </div>
+                )}
+
+                {/* Level 2: sub-page list */}
+                {pageSubMenu && activeSubPage && (
+                  <div className="py-1.5">
+                    {/* Back button */}
+                    <button
+                      type="button"
+                      onClick={() => { setPageSubMenu(null); setPageSearch(''); }}
+                      className="w-full flex items-center gap-2 px-3.5 py-2.5 text-left text-neutral-200 hover:text-white font-semibold border-b border-neutral-800 mb-1 transition"
+                    >
+                      <ChevronRight size={13} className="text-neutral-400 rotate-180 shrink-0" />
+                      <span>{activeSubPage.label}</span>
+                    </button>
+
+                    {/* Sub-page items */}
+                    {activeSubPage.subPages?.map((sub) => {
+                      const subRoute = sub.path.replace('/admin/preview', '') || '/';
+                      const isSubActive =
+                        subRoute === '/blog'
+                          ? previewRoute === '/blog'
+                          : previewRoute === subRoute || previewRoute.startsWith('/blog/');
+                      return (
+                        <button
+                          key={sub.key}
+                          type="button"
+                          role="menuitem"
+                          onClick={() => navigatePreview(sub.path)}
+                          className={`w-full flex items-center gap-3 px-3.5 py-2.5 text-left transition ${
+                            isSubActive ? 'bg-neutral-800' : 'hover:bg-neutral-800'
+                          }`}
+                        >
+                          <Star size={14} className="text-neutral-500 shrink-0 mt-0.5" />
+                          <div className="min-w-0">
+                            <div className={`font-medium truncate ${isSubActive ? 'text-white' : 'text-neutral-200'}`}>
+                              {sub.label}
+                            </div>
+                            {sub.subtitle && (
+                              <div className="text-[11px] text-neutral-500 truncate mt-0.5">
+                                {sub.subtitle}
+                              </div>
+                            )}
+                          </div>
+                          {isSubActive && (
+                            <Check size={12} className="ml-auto text-orange-400 shrink-0" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
           {statusMsg && (
             <span className="text-xs text-emerald-400 flex items-center gap-1 shrink-0">
               <Check size={13} /> {statusMsg}
@@ -648,7 +945,10 @@ export default function CustomizeSite() {
                   <Link
                     to="/admin/socials"
                     role="menuitem"
-                    onClick={() => setMoreMenuOpen(false)}
+                    onClick={(e) => {
+                      setMoreMenuOpen(false);
+                      handleGuardedLink(e, '/admin/socials');
+                    }}
                     className="w-full flex items-center gap-2.5 px-3.5 py-2 hover:bg-neutral-800 transition text-left"
                   >
                     <Database size={14} className="text-neutral-400 shrink-0" />
@@ -681,15 +981,20 @@ export default function CustomizeSite() {
                   <Link
                     to="/admin/customize"
                     role="menuitem"
-                    onClick={() => setMoreMenuOpen(false)}
+                    onClick={(e) => {
+                      setMoreMenuOpen(false);
+                      handleGuardedLink(e, '/admin/customize');
+                    }}
                     className="w-full flex items-center gap-2.5 px-3.5 py-2 hover:bg-neutral-800 transition text-left"
                   >
                     <BookOpen size={14} className="text-neutral-400 shrink-0" />
                     <span>Manage themes</span>
                   </Link>
                   <a
-                    href="mailto:diaz@tamdev.id?subject=Tamdev%20CMS%20Support"
+                    href="mailto:mchmddiazz@gmail.com?subject=Tamdev%20CMS%20Support"
                     role="menuitem"
+                    target="_blank"
+                    rel="noopener noreferrer"
                     onClick={() => setMoreMenuOpen(false)}
                     className="w-full flex items-center gap-2.5 px-3.5 py-2 hover:bg-neutral-800 transition text-left"
                   >
@@ -754,6 +1059,36 @@ export default function CustomizeSite() {
                 <p className="text-xs text-neutral-500">Loading sections...</p>
               ) : (
                 <>
+                  {/* Locked Blog Archive Settings (shown when previewing /blog) */}
+                  {isBlogPreviewRoute && blogPageSection && (
+                    <div className="space-y-1.5">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-orange-400">
+                        Static Blog Page
+                      </span>
+                      <div
+                        onClick={() => {
+                          setSelectedId(blogPageSection.id);
+                          setSidebarView('inspect');
+                        }}
+                        className="group flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg border bg-orange-500/10 border-orange-500/40 hover:border-orange-500 transition cursor-pointer"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs font-semibold text-white truncate flex items-center gap-1.5">
+                            <Lock size={11} className="text-orange-400 shrink-0" />
+                            <span>{SECTION_REGISTRY.blog_page.name}</span>
+                          </div>
+                          <div className="text-[10px] text-neutral-300 truncate">
+                            {blogPageSection.draft_settings?.loadMode === 'lazy'
+                              ? 'Lazy Load (On Scroll)'
+                              : 'Pagination'}
+                            {' · '}
+                            {Number(blogPageSection.draft_settings?.pageSize ?? 6)} per batch
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
                   {/* Top Pinned Static Header */}
                   {headerSection && (
                     <div className="space-y-1.5">
@@ -1310,6 +1645,19 @@ export default function CustomizeSite() {
           </div>
         </main>
       </div>
+      <ConfirmDialog
+        open={Boolean(pendingLeavePath)}
+        variant="danger"
+        title="Discard unsaved changes?"
+        description="You have unsaved changes in the theme editor. If you leave now, your changes will not be saved."
+        confirmLabel="Leave without saving"
+        onConfirm={() => {
+          const target = pendingLeavePath;
+          setPendingLeavePath(null);
+          if (target) navigate(target);
+        }}
+        onCancel={() => setPendingLeavePath(null)}
+      />
     </div>
   );
 }

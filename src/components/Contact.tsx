@@ -2,6 +2,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { ArrowUpRight, Copy, Check } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { sanitizeHref } from '../lib/urlSafety';
 import { SocialLink } from '../types/cms';
 
 interface DisplaySocial {
@@ -123,7 +124,7 @@ export default function Contact({
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.3 }}
         transition={{ duration: 1 }}
-        className="flex flex-col items-start justify-center text-left max-w-4xl mx-auto w-full"
+        className="flex flex-col items-start justify-center text-left max-w-6xl mx-auto w-full"
       >
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -145,9 +146,10 @@ export default function Contact({
 
         <div className="flex flex-col gap-8 mb-16">
           {socialLinks.map((link, index) => {
+            const safeHref = sanitizeHref(link.href, { fallback: '#' });
             const isEmail =
-              link.name === 'Email' || link.href.startsWith('mailto:');
-            const cleanEmail = link.href.replace('mailto:', '');
+              link.name === 'Email' || safeHref.startsWith('mailto:');
+            const cleanEmail = safeHref.replace('mailto:', '');
 
             return (
               <motion.div
@@ -159,7 +161,7 @@ export default function Contact({
                 transition={{ duration: 0.6, delay: index * 0.12 }}
               >
                 <a
-                  href={link.href}
+                  href={safeHref}
                   target={!isEmail ? '_blank' : undefined}
                   rel={!isEmail ? 'noopener noreferrer' : undefined}
                   className="relative inline-block"
