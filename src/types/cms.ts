@@ -82,6 +82,30 @@ export interface CertificateBlockItem {
   is_active: boolean;
 }
 
+export interface ServiceBlockItem {
+  id: string;
+  title: string;
+  description: string;
+  cta_label?: string;
+  cta_href?: string;
+  is_active: boolean;
+}
+
+export interface TechStackBlockItem {
+  id: string;
+  group: string;
+  items: string[];
+  is_active: boolean;
+}
+
+export interface TestimonialBlockItem {
+  id: string;
+  quote: string;
+  author: string;
+  org: string;
+  is_active: boolean;
+}
+
 export type SectionType =
   | 'header'
   | 'hero'
@@ -95,6 +119,7 @@ export type SectionType =
   | 'tech_stack'
   | 'testimonials'
   | 'blog_preview'
+  | 'blog_page'
   | 'custom_cta'
   | 'contact'
   | 'copyright';

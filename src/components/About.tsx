@@ -61,7 +61,7 @@ export default function About({ id = 'about', settings }: { id?: string; setting
       className="min-h-screen w-full flex flex-col items-start justify-center bg-neutral-200 dark:bg-black text-neutral-900 dark:text-white transition-colors px-6 sm:px-8 py-16"
       aria-labelledby="about-title"
     >
-      <div className="grid grid-cols-1 md:grid-cols-2 items-center gap-8 md:gap-14 w-full max-w-7xl mx-auto py-12">
+      <div className="grid grid-cols-1 md:grid-cols-2 items-center gap-8 md:gap-14 w-full max-w-6xl mx-auto py-12">
         <motion.div
           initial={{ opacity: 0, scale: 0.94 }}
           whileInView={{ opacity: 1, scale: 1 }}

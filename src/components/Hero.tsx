@@ -79,7 +79,7 @@ export default function Hero({ id = 'intro', settings }: HeroProps) {
         initial="hidden"
         whileInView="visible"
         viewport={{ once: true, amount: 0.3 }}
-        className="flex flex-col items-start justify-center text-left max-w-5xl mx-auto w-full"
+        className="flex flex-col items-start justify-center text-left max-w-6xl mx-auto w-full"
       >
         <h1 className="font-gambarino text-[2.5rem] sm:text-6xl md:text-6xl leading-tight text-neutral-900 dark:text-white mb-6">
           {headlineLines.map((line, lineIdx) => (

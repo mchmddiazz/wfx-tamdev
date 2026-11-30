@@ -22,7 +22,13 @@ export interface SectionFieldSchema {
   step?: number;
   unit?: string;
   uploadFolder?: StorageFolder;
-  blockType?: 'projects' | 'experience' | 'certificates';
+  blockType?:
+    | 'projects'
+    | 'experience'
+    | 'certificates'
+    | 'services'
+    | 'tech_stack'
+    | 'testimonials';
 }
 
 export interface SectionDefinition {
@@ -380,13 +386,51 @@ export const SECTION_REGISTRY: Record<SectionType, SectionDefinition> = {
     type: 'services',
     name: 'Services',
     category: 'custom',
-    description: '3-card overview of services offered.',
+    description: 'Overview of services offered powered by dynamic service blocks.',
     defaultNavLabel: 'Services',
     defaultAnchorId: 'services',
-    defaultSettings: { eyebrow: 'SERVICES', heading: 'What I Can Help You Build' },
+    defaultSettings: {
+      eyebrow: 'SERVICES',
+      heading: 'What I Can Help You Build',
+      items: [
+        {
+          id: 'svc-1',
+          title: 'Network & SD-WAN Architecture',
+          description:
+            'Multi-site routing, MikroTik/Cisco setup, failover tuning, and automated monitoring.',
+          cta_label: 'Discuss project ↗',
+          cta_href: '#contact',
+          is_active: true,
+        },
+        {
+          id: 'svc-2',
+          title: 'Full-Stack Web Apps',
+          description:
+            'Fast React, TypeScript, and Supabase applications tailored to real operational workflows.',
+          cta_label: 'Discuss project ↗',
+          cta_href: '#contact',
+          is_active: true,
+        },
+        {
+          id: 'svc-3',
+          title: 'Ops & Bot Automation',
+          description:
+            'Python scripts and Telegram bots for alerting, diagnostics, and daily team workflows.',
+          cta_label: 'Discuss project ↗',
+          cta_href: '#contact',
+          is_active: true,
+        },
+      ],
+    },
     fields: [
       { key: 'eyebrow', label: 'Eyebrow', type: 'text', placeholder: 'SERVICES' },
       { key: 'heading', label: 'Heading', type: 'text', placeholder: 'What I Can Help You Build' },
+      {
+        key: 'items',
+        label: 'Service Blocks',
+        type: 'block_list',
+        blockType: 'services',
+      },
     ],
   },
   tech_stack: {
@@ -396,36 +440,135 @@ export const SECTION_REGISTRY: Record<SectionType, SectionDefinition> = {
     description: 'Categorized badges for networking, web, and backend tools.',
     defaultNavLabel: 'Stack',
     defaultAnchorId: 'tech-stack',
-    defaultSettings: { eyebrow: 'STACK', heading: 'Tools & Technologies' },
+    defaultSettings: {
+      eyebrow: 'STACK',
+      heading: 'Tools & Technologies',
+      layout: '1x1',
+      items: [
+        {
+          id: 'stack-1',
+          group: 'Networking',
+          items: ['MikroTik', 'SD-WAN', 'BGP / OSPF', 'SNMP', 'WireGuard'],
+          is_active: true,
+        },
+        {
+          id: 'stack-2',
+          group: 'Frontend',
+          items: ['React', 'TypeScript', 'Tailwind CSS', 'Vite', 'Framer Motion'],
+          is_active: true,
+        },
+        {
+          id: 'stack-3',
+          group: 'Backend & Ops',
+          items: ['Python', 'Supabase', 'PostgreSQL', 'Docker', 'Linux'],
+          is_active: true,
+        },
+      ],
+    },
     fields: [
       { key: 'eyebrow', label: 'Eyebrow', type: 'text', placeholder: 'STACK' },
       { key: 'heading', label: 'Heading', type: 'text', placeholder: 'Tools & Technologies' },
+      {
+        key: 'layout',
+        label: 'Grid Layout',
+        type: 'select',
+        options: [
+          { label: '1x1 (Single Column)', value: '1x1' },
+          { label: '3 Columns', value: '3col' },
+        ],
+      },
+      {
+        key: 'items',
+        label: 'Stack Group Blocks',
+        type: 'block_list',
+        blockType: 'tech_stack',
+      },
     ],
   },
   testimonials: {
     type: 'testimonials',
     name: 'Testimonials',
     category: 'custom',
-    description: 'Client and partner feedback quotes.',
+    description: 'Client and partner feedback quotes powered by dynamic blocks.',
     defaultNavLabel: 'Testimonials',
     defaultAnchorId: 'testimonials',
-    defaultSettings: { eyebrow: 'TESTIMONIALS', heading: 'Client Feedback' },
+    defaultSettings: {
+      eyebrow: 'TESTIMONIALS',
+      heading: 'Client Feedback',
+      items: [
+        {
+          id: 'test-1',
+          quote:
+            'Clean rollout across all branch sites—failover worked on day one without manual intervention.',
+          author: 'Infrastructure Lead',
+          org: 'Enterprise Client',
+          is_active: true,
+        },
+        {
+          id: 'test-2',
+          quote:
+            'Delivered the monitoring dashboard ahead of schedule with clear documentation for our ops team.',
+          author: 'Operations Manager',
+          org: 'ISP Partner',
+          is_active: true,
+        },
+      ],
+    },
     fields: [
       { key: 'eyebrow', label: 'Eyebrow', type: 'text', placeholder: 'TESTIMONIALS' },
       { key: 'heading', label: 'Heading', type: 'text', placeholder: 'Client Feedback' },
+      {
+        key: 'items',
+        label: 'Testimonial Blocks',
+        type: 'block_list',
+        blockType: 'testimonials',
+      },
     ],
   },
   blog_preview: {
     type: 'blog_preview',
     name: 'Blog Preview',
     category: 'custom',
-    description: 'Latest 3 blog posts with link to /blog.',
+    description: 'Latest blog posts (up to 5, slider when > 3) with link to /blog.',
     defaultNavLabel: 'Blog',
     defaultAnchorId: 'blog',
     defaultSettings: { eyebrow: 'WRITING', heading: 'Latest Blog Posts' },
     fields: [
       { key: 'eyebrow', label: 'Eyebrow', type: 'text', placeholder: 'WRITING' },
       { key: 'heading', label: 'Heading', type: 'text', placeholder: 'Latest Blog Posts' },
+    ],
+  },
+  blog_page: {
+    type: 'blog_page',
+    name: 'Blog Archive Settings',
+    category: 'static',
+    isStatic: true,
+    description: 'Controls how /blog articles load: Pagination or Lazy Load on scroll.',
+    defaultNavLabel: 'Blog Page',
+    defaultAnchorId: 'blog-page',
+    defaultSettings: {
+      loadMode: 'pagination',
+      pageSize: 6,
+    },
+    fields: [
+      {
+        key: 'loadMode',
+        label: 'Page Load Mode',
+        type: 'select',
+        options: [
+          { label: 'Pagination', value: 'pagination' },
+          { label: 'Lazy Load (On Scroll)', value: 'lazy' },
+        ],
+      },
+      {
+        key: 'pageSize',
+        label: 'Articles Per Page / Batch',
+        type: 'range',
+        min: 2,
+        max: 12,
+        step: 2,
+        unit: '',
+      },
     ],
   },
 };

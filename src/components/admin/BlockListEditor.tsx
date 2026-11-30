@@ -14,10 +14,19 @@ import { uploadPortfolioFile } from '../../lib/storage';
 import {
   CertificateBlockItem,
   ProjectBlockItem,
+  ServiceBlockItem,
+  TechStackBlockItem,
+  TestimonialBlockItem,
   WorkExperienceBlockItem,
 } from '../../types/cms';
 
-type BlockType = 'projects' | 'experience' | 'certificates';
+type BlockType =
+  | 'projects'
+  | 'experience'
+  | 'certificates'
+  | 'services'
+  | 'tech_stack'
+  | 'testimonials';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function createDefaultItem(blockType: BlockType): any {
@@ -48,6 +57,36 @@ function createDefaultItem(blockType: BlockType): any {
     };
     return item;
   }
+  if (blockType === 'services') {
+    const item: ServiceBlockItem = {
+      id: `svc-${suffix}`,
+      title: 'New Service',
+      description: '',
+      cta_label: 'Discuss project ↗',
+      cta_href: '#contact',
+      is_active: true,
+    };
+    return item;
+  }
+  if (blockType === 'tech_stack') {
+    const item: TechStackBlockItem = {
+      id: `stack-${suffix}`,
+      group: 'New Category',
+      items: ['Tool 1', 'Tool 2'],
+      is_active: true,
+    };
+    return item;
+  }
+  if (blockType === 'testimonials') {
+    const item: TestimonialBlockItem = {
+      id: `test-${suffix}`,
+      quote: 'Great experience working together.',
+      author: 'Client Name',
+      org: 'Company',
+      is_active: true,
+    };
+    return item;
+  }
   const item: CertificateBlockItem = {
     id: `cert-${suffix}`,
     title: 'New Certificate',
@@ -67,6 +106,13 @@ function getItemTitle(blockType: BlockType, item: any, index: number): string {
     return item.company
       ? `${item.company}${item.role ? ` — ${item.role}` : ''}`
       : `Experience ${index + 1}`;
+  }
+  if (blockType === 'services') return item.title || `Service ${index + 1}`;
+  if (blockType === 'tech_stack') return item.group || `Stack Group ${index + 1}`;
+  if (blockType === 'testimonials') {
+    return item.author
+      ? `${item.author}${item.org ? ` · ${item.org}` : ''}`
+      : `Testimonial ${index + 1}`;
   }
   return item.title || `Certificate ${index + 1}`;
 }
@@ -507,6 +553,137 @@ export function BlockListEditor({
                               <Upload size={11} />
                               {uploadingId === itemId ? '...' : 'Upload'}
                             </button>
+                          </div>
+                        </div>
+                      </>
+                    )}
+                    {blockType === 'services' && (
+                      <>
+                        <div>
+                          <label className={labelClass}>Service Title</label>
+                          <input
+                            type="text"
+                            value={item.title || ''}
+                            onChange={(e) => handleUpdateField(idx, 'title', e.target.value)}
+                            className={inputClass}
+                          />
+                        </div>
+                        <div>
+                          <label className={labelClass}>Description</label>
+                          <textarea
+                            rows={3}
+                            value={item.description || ''}
+                            onChange={(e) =>
+                              handleUpdateField(idx, 'description', e.target.value)
+                            }
+                            className={inputClass}
+                          />
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <div>
+                            <label className={labelClass}>CTA Label</label>
+                            <input
+                              type="text"
+                              value={item.cta_label || ''}
+                              placeholder="Discuss project ↗"
+                              onChange={(e) =>
+                                handleUpdateField(idx, 'cta_label', e.target.value)
+                              }
+                              className={inputClass}
+                            />
+                          </div>
+                          <div>
+                            <label className={labelClass}>CTA Link</label>
+                            <input
+                              type="text"
+                              value={item.cta_href || ''}
+                              placeholder="#contact"
+                              onChange={(e) =>
+                                handleUpdateField(idx, 'cta_href', e.target.value)
+                              }
+                              className={inputClass}
+                            />
+                          </div>
+                        </div>
+                      </>
+                    )}
+
+                    {blockType === 'tech_stack' && (
+                      <>
+                        <div>
+                          <label className={labelClass}>Category / Group Name</label>
+                          <input
+                            type="text"
+                            value={item.group || ''}
+                            placeholder="Networking"
+                            onChange={(e) => handleUpdateField(idx, 'group', e.target.value)}
+                            className={inputClass}
+                          />
+                        </div>
+                        <div>
+                          <label className={labelClass}>Tools & Tech (comma-separated)</label>
+                          <input
+                            type="text"
+                            value={
+                              techInputs[itemId] ??
+                              (Array.isArray(item.items) ? item.items.join(', ') : '')
+                            }
+                            placeholder="MikroTik, SD-WAN, BGP / OSPF"
+                            onChange={(e) => {
+                              const raw = e.target.value;
+                              setTechInputs((prev) => ({ ...prev, [itemId]: raw }));
+                              const parsed = raw
+                                .split(',')
+                                .map((s) => s.trim())
+                                .filter(Boolean);
+                              handleUpdateField(idx, 'items', parsed);
+                            }}
+                            onBlur={() => {
+                              setTechInputs((prev) => {
+                                const copy = { ...prev };
+                                delete copy[itemId];
+                                return copy;
+                              });
+                            }}
+                            className={inputClass}
+                          />
+                        </div>
+                      </>
+                    )}
+
+                    {blockType === 'testimonials' && (
+                      <>
+                        <div>
+                          <label className={labelClass}>Quote</label>
+                          <textarea
+                            rows={3}
+                            value={item.quote || ''}
+                            onChange={(e) => handleUpdateField(idx, 'quote', e.target.value)}
+                            className={inputClass}
+                          />
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <div>
+                            <label className={labelClass}>Author / Role</label>
+                            <input
+                              type="text"
+                              value={item.author || ''}
+                              placeholder="Infrastructure Lead"
+                              onChange={(e) =>
+                                handleUpdateField(idx, 'author', e.target.value)
+                              }
+                              className={inputClass}
+                            />
+                          </div>
+                          <div>
+                            <label className={labelClass}>Organization</label>
+                            <input
+                              type="text"
+                              value={item.org || ''}
+                              placeholder="Enterprise Client"
+                              onChange={(e) => handleUpdateField(idx, 'org', e.target.value)}
+                              className={inputClass}
+                            />
                           </div>
                         </div>
                       </>

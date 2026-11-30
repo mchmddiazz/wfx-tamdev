@@ -64,7 +64,7 @@ export default function Value({ id = 'values' }: { id?: string }) {
         variants={containerVariants}
         initial="hidden"
         animate={controls}
-        className="flex flex-col items-start justify-center text-left max-w-4xl mx-auto"
+        className="flex flex-col items-start justify-center text-left max-w-6xl mx-auto w-full"
       >
         <div className="grid md:grid-cols-3 gap-12">
           {values.map((value) => (

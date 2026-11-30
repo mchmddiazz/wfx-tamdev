@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { supabase } from "../lib/supabase";
 import { WorkExperience, WorkExperienceBlockItem } from "../types/cms";
 import { LEGACY_WORK_EXPERIENCES } from "../data/LegacyWorkExperiences";
+import { CardSlider } from "./CardSlider";
 
 // Helper function to calculate duration from a period string (e.g. "Sep 2019 - Feb 2025" -> "5 yrs 6 mos")
 function getDuration(periodStr: string): string {
@@ -119,7 +120,7 @@ export default function Background({ id = 'background', settings }: BackgroundPr
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.15 }}
         transition={{ duration: 0.8 }}
-        className="flex flex-col items-start justify-center text-left max-w-4xl mx-auto w-full"
+        className="flex flex-col items-start justify-center text-left max-w-6xl mx-auto w-full"
       >
         <div className="space-y-12 w-full pt-6 md:pt-auto">
           {/* Work Experience Section */}
@@ -132,11 +133,50 @@ export default function Background({ id = 'background', settings }: BackgroundPr
             <h3 className="font-gambarino text-lg sm:text-xl md:text-2xl font-semibold mb-6 text-orange-600 dark:text-orange-600 tracking-wide">
               {heading}
             </h3>
-            <div className="relative pl-6 sm:pl-8 border-l-2 border-orange-500/30 flex flex-col gap-10">
-              {isLoading ? (
-                <div className="text-neutral-500 text-sm font-mono animate-pulse">Loading...</div>
-              ) : (
-                experiences.map((exp, index) => {
+            {isLoading ? (
+              <div className="text-neutral-500 text-sm font-mono animate-pulse">Loading...</div>
+            ) : experiences.length > 3 ? (
+              <CardSlider itemCount={experiences.length}>
+                {experiences.map((exp) => {
+                  const duration = getDuration(exp.period);
+                  return (
+                    <div
+                      key={exp.id}
+                      className="snap-start shrink-0 w-full sm:w-[calc((100%-1rem)/2)] lg:w-[calc((100%-2rem)/3)] p-5 rounded-xl border border-neutral-300 dark:border-neutral-800 bg-white/60 dark:bg-neutral-950 flex flex-col justify-between gap-3"
+                    >
+                      <div className="space-y-2">
+                        <div className="text-sm text-orange-600 dark:text-orange-600 font-mono font-medium">
+                          {exp.company}
+                        </div>
+                        <div className="text-xl font-bold text-neutral-900 dark:text-white leading-tight">
+                          {exp.role}
+                        </div>
+                        <div className="flex flex-wrap items-center font-mono gap-1.5 text-xs text-orange-600/90 dark:text-orange-400">
+                          <span>{exp.period}</span>
+                          {duration && (
+                            <>
+                              <span>•</span>
+                              <span>{duration}</span>
+                            </>
+                          )}
+                          {exp.city && (
+                            <>
+                              <span>•</span>
+                              <span>{exp.city}</span>
+                            </>
+                          )}
+                        </div>
+                        <p className="text-neutral-800 font-mono dark:text-neutral-300 text-xs leading-relaxed pt-1">
+                          {exp.description}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </CardSlider>
+            ) : (
+              <div className="relative pl-6 sm:pl-8 border-l-2 border-orange-500/30 flex flex-col gap-10">
+                {experiences.map((exp, index) => {
                   const duration = getDuration(exp.period);
                   return (
                     <motion.div
@@ -174,9 +214,9 @@ export default function Background({ id = 'background', settings }: BackgroundPr
                       </div>
                     </motion.div>
                   );
-                })
-              )}
-            </div>
+                })}
+              </div>
+            )}
           </motion.div>
         </div>
       </motion.div>

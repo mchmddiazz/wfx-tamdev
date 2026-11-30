@@ -2,10 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ImagePlus, Search, Upload, X } from 'lucide-react';
 import {
-  ALL_STORAGE_FOLDERS,
   StorageFolder,
   StoredFileItem,
-  listPortfolioFiles,
+  listPortfolioTree,
   uploadPortfolioFile,
 } from '../../lib/storage';
 
@@ -32,15 +31,17 @@ export function FilePickerModal({
   onClose,
 }: FilePickerModalProps) {
   const [files, setFiles] = useState<StoredFileItem[]>([]);
+  const [folders, setFolders] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [folderFilter, setFolderFilter] = useState<'all' | StorageFolder>('all');
+  const [folderFilter, setFolderFilter] = useState<string>('all');
   const [search, setSearch] = useState('');
   const uploadInputRef = useRef<HTMLInputElement>(null);
 
   const loadFiles = async () => {
     setLoading(true);
-    const items = await listPortfolioFiles(ALL_STORAGE_FOLDERS);
+    const { files: items, folders: foundFolders } = await listPortfolioTree(3);
+    setFolders(foundFolders);
     // Show images only in picker
     setFiles(
       items.filter(
@@ -156,11 +157,11 @@ export function FilePickerModal({
             <div className="flex flex-wrap items-center gap-2 px-5 py-3 border-b border-neutral-800 bg-neutral-950/50">
               <select
                 value={folderFilter}
-                onChange={(e) => setFolderFilter(e.target.value as 'all' | StorageFolder)}
+                onChange={(e) => setFolderFilter(e.target.value)}
                 className="px-2.5 py-1.5 rounded-lg bg-neutral-900 border border-neutral-800 text-xs text-neutral-200 focus:outline-none focus:border-orange-500"
               >
                 <option value="all">All folders</option>
-                {ALL_STORAGE_FOLDERS.filter((f) => f !== 'resume').map((f) => (
+                {folders.map((f) => (
                   <option key={f} value={f}>
                     {f}
                   </option>
