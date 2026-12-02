@@ -4,7 +4,7 @@ prompt.md
 .env*
 dist
 .DS_Store
-supabase
+supabase/.temp/
 
 # AI & planning artifacts
 .superpowers/

@@ -10,6 +10,15 @@ const Contact = lazy(() => import('./Contact'));
 const Value = lazy(() => import('./Value'));
 const CustomSection = lazy(() => import('./CustomSection'));
 
+// Draft custom sections (lazy-loaded)
+const DraftSections = {
+  StatsSection: lazy(() => import('./DraftSections').then((m) => ({ default: m.StatsSection }))),
+  ServicesSection: lazy(() => import('./DraftSections').then((m) => ({ default: m.ServicesSection }))),
+  TechStackSection: lazy(() => import('./DraftSections').then((m) => ({ default: m.TechStackSection }))),
+  TestimonialsSection: lazy(() => import('./DraftSections').then((m) => ({ default: m.TestimonialsSection }))),
+  BlogPreviewSection: lazy(() => import('./DraftSections').then((m) => ({ default: m.BlogPreviewSection }))),
+};
+
 interface SectionRendererProps {
   section: SiteSection;
   mode?: 'published' | 'draft';
@@ -36,6 +45,16 @@ export function SectionRenderer({ section, mode = 'published' }: SectionRenderer
       return <Value id={section.anchor_id} />;
     case 'custom_cta':
       return <CustomSection id={section.anchor_id} settings={settings} />;
+    case 'stats':
+      return <DraftSections.StatsSection id={section.anchor_id} settings={settings} />;
+    case 'services':
+      return <DraftSections.ServicesSection id={section.anchor_id} settings={settings} />;
+    case 'tech_stack':
+      return <DraftSections.TechStackSection id={section.anchor_id} settings={settings} />;
+    case 'testimonials':
+      return <DraftSections.TestimonialsSection id={section.anchor_id} settings={settings} />;
+    case 'blog_preview':
+      return <DraftSections.BlogPreviewSection id={section.anchor_id} settings={settings} />;
     default:
       return null;
   }

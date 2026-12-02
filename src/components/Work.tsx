@@ -1,21 +1,11 @@
-import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
+import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
+import { sanitizeHref } from "../lib/urlSafety";
 import { Project, ProjectBlockItem } from "../types/cms";
-import { Swiper, SwiperSlide } from "swiper/react";
-import { Navigation, Pagination, Autoplay } from "swiper/modules";
-
-import "swiper/css";
-import "swiper/css/navigation";
-import "swiper/css/pagination";
+import { CardSlider } from "./CardSlider";
 
 const projectImages = import.meta.glob<string>("../assets/img/*.webp", {
-  eager: true,
-  query: "?url",
-  import: "default",
-});
-
-const iconImages = import.meta.glob<string>("../assets/icons/*.png", {
   eager: true,
   query: "?url",
   import: "default",
@@ -99,99 +89,67 @@ const FALLBACK_PROJECTS: DisplayProject[] = [
   },
 ];
 
-function ProjectCard({ project, isMobile }: { project: DisplayProject; isMobile: boolean }) {
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-
-  const rotateX = useSpring(useTransform(y, [-0.5, 0.5], [10, -10]), { stiffness: 280, damping: 24 });
-  const rotateY = useSpring(useTransform(x, [-0.5, 0.5], [-10, 10]), { stiffness: 280, damping: 24 });
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (isMobile) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const mouseX = e.clientX - rect.left;
-    const mouseY = e.clientY - rect.top;
-    x.set(mouseX / rect.width - 0.5);
-    y.set(mouseY / rect.height - 0.5);
-  };
-
-  const handleMouseLeave = () => {
-    x.set(0);
-    y.set(0);
-  };
-
+function ProjectCard({ project }: { project: DisplayProject }) {
   return (
-    <motion.div
-      className="group h-[75vh] md:h-[60vh] flex border border-orange-500/20 dark:border-orange-500/20 rounded-xl flex-col p-6 backdrop-blur-sm transition-colors duration-300 hover:border-orange-500/50 hover:dark:border-orange-500/40"
-      initial={{ opacity: 0, y: 35 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.25 }}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      style={{
-        transformStyle: "preserve-3d",
-        rotateX: isMobile ? 0 : rotateX,
-        rotateY: isMobile ? 0 : rotateY,
-        transformPerspective: 1000,
-      }}
-    >
-      <div
-        aria-label={`Project: ${project.title}`}
-        className="flex flex-col gap-4 flex-1"
-      >
-        <div className="flex flex-col gap-4 flex-1">
-          <div className="w-full aspect-[16/9] overflow-hidden rounded-lg mb-2 bg-neutral-300 dark:bg-neutral-800">
-            <img
-              src={project.image}
-              alt={project.title}
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
-              loading="lazy"
-            />
-          </div>
-          <h3 className="font-gambarino text-[1.45rem] sm:text-2xl font-semibold text-neutral-900 dark:text-white mb-1 leading-tight">
-            {project.title}
-          </h3>
-          <p className="text-neutral-600 dark:text-neutral-400 font-mono text-[1rem] leading-relaxed mb-3">
-            {project.description}
-          </p>
-          <div className="flex flex-wrap gap-2 mb-2">
-            {project.technologies.map((tech, techIndex) => (
-              <span
-                key={techIndex}
-                className="text-xs px-2.5 py-1 rounded-full border border-orange-500/20 dark:border-orange-500/20 text-orange-700 dark:text-orange-300"
-              >
-                {tech}
-              </span>
-            ))}
-          </div>
-          <a
-            href={project.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-auto inline-flex w-fit items-center rounded-md bg-orange-600 px-4 py-2 font-mono text-sm text-white transition-colors hover:bg-orange-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600"
-          >
-            {project.isRepo || project.title.includes("Telegram")
-              ? "View on GitHub"
-              : "Visit Site"}
-          </a>
+    <div className="group h-full min-w-0 flex flex-col justify-between gap-4 p-5 rounded-xl border border-neutral-300 dark:border-neutral-800 bg-white/60 dark:bg-neutral-950 hover:border-orange-500 transition-colors">
+      <div aria-label={`Project: ${project.title}`} className="flex flex-col gap-3 min-w-0">
+        <div className="w-full aspect-[16/10] overflow-hidden rounded-lg border border-neutral-300/80 dark:border-neutral-800 bg-neutral-300/60 dark:bg-neutral-900">
+          <img
+            src={project.image}
+            alt={project.title}
+            className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300 ease-out"
+            loading="lazy"
+          />
+        </div>
+        <h3 className="font-gambarino text-xl font-semibold text-neutral-900 dark:text-white leading-tight">
+          {project.title}
+        </h3>
+        <p className="text-neutral-600 dark:text-neutral-400 font-mono text-xs leading-relaxed line-clamp-3">
+          {project.description}
+        </p>
+        <div className="flex flex-wrap gap-1.5 pt-1">
+          {project.technologies.map((tech, techIndex) => (
+            <span
+              key={techIndex}
+              className="font-mono text-[11px] px-2.5 py-1 rounded-lg border border-neutral-300 dark:border-neutral-800 bg-white/70 dark:bg-neutral-950 text-neutral-700 dark:text-neutral-300"
+            >
+              {tech}
+            </span>
+          ))}
         </div>
       </div>
-    </motion.div>
+
+      {(() => {
+        const safeUrl = sanitizeHref(project.url, {
+          allowHash: false,
+          allowRelative: false,
+          fallback: "",
+        });
+        if (!safeUrl) return null;
+        return (
+          <a
+            href={safeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex w-fit items-center font-mono text-xs text-orange-600 dark:text-orange-500 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600"
+          >
+            {project.isRepo || project.title.includes("Telegram")
+              ? "View on GitHub ↗"
+              : "Visit Site ↗"}
+          </a>
+        );
+      })()}
+    </div>
   );
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export default function Work({ id = "work", settings }: { id?: string; settings?: Record<string, any> }) {
-  const [isMobile, setIsMobile] = useState(false);
   const [legacyProjects, setLegacyProjects] = useState<DisplayProject[]>(FALLBACK_PROJECTS);
 
   const hasSeededItems = Array.isArray(settings?.items);
 
   useEffect(() => {
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth < 768);
-    };
-
     let cancelled = false;
 
     async function loadProjects() {
@@ -219,12 +177,8 @@ export default function Work({ id = "work", settings }: { id?: string; settings?
       loadProjects();
     }
 
-    checkMobile();
-    window.addEventListener("resize", checkMobile);
-
     return () => {
       cancelled = true;
-      window.removeEventListener("resize", checkMobile);
     };
   }, [hasSeededItems]);
 
@@ -250,14 +204,14 @@ export default function Work({ id = "work", settings }: { id?: string; settings?
   return (
     <motion.section
       id={id}
-      className="min-h-screen w-full flex flex-col items-center justify-center bg-neutral-200 dark:bg-black transition-colors py-12 sm:py-8 md:pl-[10%]"
+      className="min-h-screen w-full flex flex-col items-start justify-center bg-neutral-200 dark:bg-black transition-colors px-6 sm:px-8 py-12 sm:py-8"
       aria-labelledby="portfolio-title"
       initial={{ opacity: 0 }}
       whileInView={{ opacity: 1 }}
       viewport={{ once: true, amount: 0.15 }}
       transition={{ duration: 0.8 }}
     >
-      <div className="w-full max-w-6xl mx-auto px-5">
+      <div className="w-full max-w-6xl mx-auto">
         <h2
           id="portfolio-title"
           className="font-gambarino text-lg sm:text-xl md:text-2xl font-semibold mb-4 mt-8 md:mt-auto text-orange-600 dark:text-orange-600"
@@ -268,62 +222,24 @@ export default function Work({ id = "work", settings }: { id?: string; settings?
           A selection of client e-commerce platforms, custom Shopify builds, and automation tools I've built and maintained over the years. Each project showcases my expertise in web development, problem-solving, and delivering high-quality solutions that meet client needs.
         </p>
 
-        {/* Swiper Carousel */}
-        <Swiper
-          modules={[Navigation, Pagination, Autoplay]}
-          spaceBetween={20}
-          slidesPerView={1}
-          navigation={{
-            prevEl: ".custom-prev",
-            nextEl: ".custom-next",
-          }}
-          pagination={{
-            el: ".custom-pagination",
-            clickable: true,
-          }}
-          breakpoints={{
-            640: {
-              slidesPerView: 2,
-              spaceBetween: 20,
-            },
-            1024: {
-              slidesPerView: 3,
-              spaceBetween: 24,
-            },
-          }}
-        >
-          <div className="swiper-nav-wrapper flex mt-4">
-            <motion.button
-              whileHover={{ scale: 1.08 }}
-              whileTap={{ scale: 0.92 }}
-              className="custom-prev bg-orange-600 hover:bg-orange-700 md:p-2 rounded text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600"
-            >
-              <img
-                src={iconImages["../assets/icons/arrow-left.png"]}
-                alt="Previous"
-              />
-            </motion.button>
-
-            <div className="custom-pagination flex items-center justify-center gap-2"></div>
-
-            <motion.button
-              whileHover={{ scale: 1.08 }}
-              whileTap={{ scale: 0.92 }}
-              className="custom-next bg-orange-600 hover:bg-orange-700 md:p-2 rounded text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600"
-            >
-              <img
-                src={iconImages["../assets/icons/arrow-right.png"]}
-                alt="Next"
-              />
-            </motion.button>
+        {projects.length > 3 ? (
+          <CardSlider itemCount={projects.length}>
+            {projects.map((project, index) => (
+              <div
+                key={project.id ?? index}
+                className="snap-start shrink-0 w-full sm:w-[calc((100%-1rem)/2)] lg:w-[calc((100%-2rem)/3)] min-w-0"
+              >
+                <ProjectCard project={project} />
+              </div>
+            ))}
+          </CardSlider>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {projects.map((project, index) => (
+              <ProjectCard key={project.id ?? index} project={project} />
+            ))}
           </div>
-
-          {projects.map((project, index) => (
-            <SwiperSlide key={project.id ?? index} className="h-full">
-              <ProjectCard project={project} isMobile={isMobile} />
-            </SwiperSlide>
-          ))}
-        </Swiper>
+        )}
       </div>
     </motion.section>
   );

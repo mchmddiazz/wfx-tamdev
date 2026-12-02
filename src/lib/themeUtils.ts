@@ -9,7 +9,7 @@ function isValidSectionType(type: unknown): type is SectionType {
   return typeof type === 'string' && Object.prototype.hasOwnProperty.call(SECTION_REGISTRY, type);
 }
 
-function createDefaultStaticSection(type: 'header' | 'copyright'): SiteSection {
+function createDefaultStaticSection(type: 'header' | 'copyright' | 'blog_page'): SiteSection {
   const fromDefaults = DEFAULT_SECTIONS.find((s) => s.type === type);
   if (fromDefaults) {
     return {
@@ -116,11 +116,14 @@ export function normalizeThemeSections(rawSections: SiteSection[]): SiteSection[
   const copyrightSection =
     validNormalized.find((s) => s.type === 'copyright') ??
     createDefaultStaticSection('copyright');
+  const blogPageSection =
+    validNormalized.find((s) => s.type === 'blog_page') ??
+    createDefaultStaticSection('blog_page');
   const middleSections = validNormalized.filter(
-    (s) => s.type !== 'header' && s.type !== 'copyright'
+    (s) => s.type !== 'header' && s.type !== 'copyright' && s.type !== 'blog_page'
   );
 
-  return [headerSection, ...middleSections, copyrightSection].map((section, index) => ({
+  return [headerSection, ...middleSections, copyrightSection, blogPageSection].map((section, index) => ({
     ...section,
     sort_order: index,
   }));

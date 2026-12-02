@@ -1,14 +1,23 @@
 import { useState, FormEvent, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { checkIsAdmin } from '../../lib/auth';
 
 export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const location = useLocation();
+  const unauthorizedRedirect = Boolean(
+    (location.state as { unauthorized?: boolean } | null)?.unauthorized,
+  );
+  const [error, setError] = useState<string | null>(
+    unauthorizedRedirect
+      ? 'This account is not authorized as an admin (missing from public.admin_users).'
+      : null,
+  );
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
@@ -17,14 +26,23 @@ export default function Login() {
     setLoading(true);
     setError(null);
 
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
 
     if (error) {
       setError(error.message);
       setLoading(false);
-    } else {
-      navigate('/admin/customize');
+      return;
     }
+
+    const admin = await checkIsAdmin(data.user?.id, supabase);
+    if (!admin) {
+      await supabase.auth.signOut();
+      setError('This account is not authorized as an admin (missing from public.admin_users).');
+      setLoading(false);
+      return;
+    }
+
+    navigate('/admin/customize');
   };
 
   useEffect(() => {

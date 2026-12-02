@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import { ArrowUpRight, Award } from 'lucide-react';
+import { sanitizeHref } from '../lib/urlSafety';
 import { CertificateBlockItem } from '../types/cms';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -48,7 +49,13 @@ export default function Certificates({ id = 'certificates', settings }: { id?: s
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {items.map((item, index) => (
+          {items.map((item, index) => {
+            const safeCredentialUrl = sanitizeHref(item.credential_url, {
+              allowHash: false,
+              allowRelative: false,
+              fallback: '',
+            });
+            return (
             <motion.article
               key={item.id || `${item.title}-${index}`}
               initial={{ opacity: 0, y: 20 }}
@@ -90,9 +97,9 @@ export default function Certificates({ id = 'certificates', settings }: { id?: s
                 </p>
               )}
 
-              {item.credential_url && (
+              {safeCredentialUrl && (
                 <a
-                  href={item.credential_url}
+                  href={safeCredentialUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="mt-auto inline-flex w-fit items-center gap-1.5 rounded-md border border-orange-500/30 px-3 py-1.5 font-mono text-xs text-orange-600 dark:text-orange-400 transition-colors hover:bg-orange-600 hover:text-white hover:border-orange-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600"
@@ -102,7 +109,8 @@ export default function Certificates({ id = 'certificates', settings }: { id?: s
                 </a>
               )}
             </motion.article>
-          ))}
+            );
+          })}
         </div>
       </motion.div>
     </section>

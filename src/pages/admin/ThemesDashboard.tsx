@@ -38,6 +38,7 @@ export default function ThemesDashboard() {
   const [renameValue, setRenameValue] = useState('');
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const livePreviewIframeRef = useRef<HTMLIFrameElement | null>(null);
   const [importing, setImporting] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
   const [confirmAction, setConfirmAction] = useState<{
@@ -59,6 +60,26 @@ export default function ThemesDashboard() {
       window.removeEventListener('click', handleClose);
       window.removeEventListener('keydown', handleKey);
     };
+  }, []);
+
+  // Hot-reload: when the editor saves/publishes the live theme, refresh the preview iframe
+  useEffect(() => {
+    let bc: BroadcastChannel;
+    try {
+      bc = new BroadcastChannel('tamdev_theme');
+      bc.onmessage = (e) => {
+        if (e.data?.type !== 'TAMDEV_THEME_SAVED') return;
+        // Only reload the live preview on a publish action (live theme changed)
+        if (e.data.publish) {
+          fetchThemes();
+          const iframe = livePreviewIframeRef.current;
+          if (iframe) iframe.src = iframe.src; // force reload
+        }
+      };
+    } catch {
+      // BroadcastChannel not supported — no-op
+    }
+    return () => { try { bc?.close(); } catch { /* ignore */ } };
   }, []);
 
   const fetchThemes = async () => {
@@ -427,6 +448,7 @@ export default function ThemesDashboard() {
         {/* Scaled Live Preview Banner */}
         <div className="relative h-[400px] sm:h-80 bg-black overflow-hidden rounded-2xl sm:rounded-b-none sm:rounded-t-2xl sm:border-b sm:border-neutral-800">
           <iframe
+            ref={livePreviewIframeRef}
             src="/"
             title="Current Live Theme Preview"
             className="w-[125%] h-[125%] scale-[0.8] sm:w-[200%] sm:h-[200%] sm:scale-50 origin-top-left border-0 pointer-events-none"

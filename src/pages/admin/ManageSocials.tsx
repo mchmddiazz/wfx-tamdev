@@ -1,6 +1,7 @@
 import { useEffect, useState, FormEvent } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '../../lib/supabase';
+import { isSafeHref } from '../../lib/urlSafety';
 import { SocialLink } from '../../types/cms';
 import { ConfirmDialog } from '../../components/admin/ConfirmDialog';
 import { LEGACY_SOCIALS } from '../../data/LegacySocials';
@@ -143,10 +144,17 @@ export default function ManageSocials() {
     setSaving(true);
 
     try {
+      const trimmedUrl = url.trim();
+      if (!isSafeHref(trimmedUrl, { allowHash: false, allowRelative: false })) {
+        alert('URL must be a valid https://, http://, mailto:, or tel: link.');
+        setSaving(false);
+        return;
+      }
+
       const payload = {
         platform,
         label: label.trim() || platform,
-        url: url.trim(),
+        url: trimmedUrl,
         sort_order: Number(sortOrder),
         is_active: isActive,
       };
