@@ -20,7 +20,7 @@ const CONTENT_NAV = [
 ];
 
 const SITE_NAV = [
-  { to: '/admin/customize', label: 'Customize', icon: Paintbrush },
+  { to: '/admin/customize', label: 'Theme', icon: Paintbrush },
 ];
 
 const PAGE_TITLES: Record<string, string> = {
@@ -103,9 +103,6 @@ export function AdminLayout() {
 
         {/* Content Section */}
         <div className="space-y-1">
-          <p className="px-2.5 text-[10px] font-semibold uppercase tracking-wider text-neutral-500 mb-1.5">
-            Content
-          </p>
           {CONTENT_NAV.map((item) => {
             const Icon = item.icon;
             return (
@@ -168,7 +165,7 @@ export function AdminLayout() {
         <button
           type="button"
           onClick={handleLogout}
-          className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-red-400 hover:bg-red-500/10 transition"
+          className="w-full flex items-center gap-2.5 px-2.5 py-2 cursor-pointer rounded-lg text-xs font-medium text-red-400 hover:bg-red-500/10 transition"
         >
           <LogOut size={14} />
           <span>Logout</span>
@@ -199,15 +196,6 @@ export function AdminLayout() {
             Tamdev CMS
           </span>
         </div>
-        {/* <a
-          href="/"
-          target="_blank"
-          rel="noreferrer"
-          className="text-xs text-neutral-400 hover:text-white flex items-center gap-1"
-        >
-          <span>Live</span>
-          <ExternalLink size={12} />
-        </a> */}
       </header>
 
       {/* Mobile Slide-Over Sidebar Drawer */}

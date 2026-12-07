@@ -3,12 +3,14 @@ import { Navigate, Outlet } from 'react-router-dom';
 import { Session } from '@supabase/supabase-js';
 import { supabase } from '../../lib/supabase';
 import { checkIsAdmin } from '../../lib/auth';
+import { LoadingSession } from '../LoadingSession'; // Adjust path to your Loading component
 
 export function ProtectedRoute() {
   const [session, setSession] = useState<Session | null>(null);
   const [sessionLoaded, setSessionLoaded] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [checkedUserId, setCheckedUserId] = useState<string | null>(null);
+  const [isLoadingAnim, setIsLoadingAnim] = useState(true);
 
   useEffect(() => {
     let active = true;
@@ -59,8 +61,9 @@ export function ProtectedRoute() {
 
   const isCheckingAdmin = Boolean(userId && checkedUserId !== userId);
 
-  if (!sessionLoaded || isCheckingAdmin) {
-    return <div className="p-8 text-center">Checking session...</div>;
+  // Stay on Loading until BOTH auth checks AND the animation finish
+  if (!sessionLoaded || isCheckingAdmin || isLoadingAnim) {
+    return <LoadingSession setIsLoadingSession={setIsLoadingAnim} speed="fast" />;
   }
 
   if (!session) {

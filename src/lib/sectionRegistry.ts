@@ -46,7 +46,7 @@ export interface SectionDefinition {
 export const SECTION_REGISTRY: Record<SectionType, SectionDefinition> = {
   header: {
     type: 'header',
-    name: 'Header & Navigation',
+    name: 'Header',
     category: 'static',
     isStatic: true,
     description: 'Top navigation bar brand display and resume link.',
@@ -349,7 +349,7 @@ export const SECTION_REGISTRY: Record<SectionType, SectionDefinition> = {
   },
   copyright: {
     type: 'copyright',
-    name: 'Copyright Footer',
+    name: 'Footer',
     category: 'static',
     isStatic: true,
     description: 'Bottom footer copyright bar.',

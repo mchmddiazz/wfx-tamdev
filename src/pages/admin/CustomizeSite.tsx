@@ -659,10 +659,9 @@ export default function CustomizeSite() {
               onClick={(e) => handleGuardedLink(e, '/admin/customize')}
               title="Back to Themes"
               aria-label="Back to Themes"
-              className="h-8 w-8 md:w-auto md:px-3 inline-flex items-center justify-center gap-1.5 text-xs text-neutral-300 hover:text-white rounded-lg border border-neutral-700 bg-neutral-800 hover:bg-neutral-700 transition"
+              className="h-8 w-8 md:w-auto md:px-2 inline-flex items-center justify-center gap-1.5 text-xs text-neutral-300 hover:text-white rounded-lg border border-neutral-700 bg-neutral-800 hover:bg-neutral-700 transition"
             >
               <ArrowLeft size={15} />
-              <span className="hidden md:inline">Back to Themes</span>
             </Link>
             <button
               type="button"
@@ -1093,7 +1092,7 @@ export default function CustomizeSite() {
                   {headerSection && (
                     <div className="space-y-1.5">
                       <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
-                        Static Header
+                        Header
                       </span>
                       <div
                         onClick={() => {
@@ -1107,9 +1106,9 @@ export default function CustomizeSite() {
                             <Lock size={11} className="text-orange-400 shrink-0" />
                             <span>{SECTION_REGISTRY.header.name}</span>
                           </div>
-                          <div className="text-[10px] text-neutral-400 truncate">
+                          {/* <div className="text-[10px] text-neutral-400 truncate">
                             Pinned top navigation bar
-                          </div>
+                          </div> */}
                         </div>
                       </div>
                     </div>
@@ -1206,7 +1205,7 @@ export default function CustomizeSite() {
                   {copyrightSection && (
                     <div className="space-y-1.5 pt-2 border-t border-neutral-800/80">
                       <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
-                        Static Copyright
+                        Footer
                       </span>
                       <div
                         onClick={() => {
@@ -1224,9 +1223,9 @@ export default function CustomizeSite() {
                             <Lock size={11} className="text-orange-400 shrink-0" />
                             <span>{SECTION_REGISTRY.copyright.name}</span>
                           </div>
-                          <div className="text-[10px] text-neutral-400 truncate">
+                          {/* <div className="text-[10px] text-neutral-400 truncate">
                             Pinned bottom footer
-                          </div>
+                          </div> */}
                         </div>
 
                         <div

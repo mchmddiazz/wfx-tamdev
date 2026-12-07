@@ -110,7 +110,7 @@ export default function ThemesDashboard() {
   const liveTheme = themes.find((t) => t.is_live) || themes[0] || FALLBACK_LIVE_THEME;
   const draftThemes = themes.filter((t) => !t.is_live);
   const currentHost =
-    typeof window !== 'undefined' ? window.location.host : 'tamdev.biz.id';
+    typeof window !== 'undefined' ? window.location.host.replace(/^(https?:\/\/)?www\./i, "") : 'tamdev.biz.id';
 
   const handleCreateDraft = async () => {
     if (tableMissing) {
@@ -462,7 +462,7 @@ export default function ThemesDashboard() {
             <div className="flex items-center gap-2 mb-1">
               <span className="text-lg font-bold text-white">{currentHost}</span>
               <span className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                <CheckCircle2 size={11} /> Live theme
+                <CheckCircle2 size={11} /> Live
               </span>
             </div>
             {editingThemeId === liveTheme.id ? (
@@ -653,17 +653,17 @@ export default function ThemesDashboard() {
                         <h3 className="font-semibold text-sm text-white truncate">
                           {theme.name}
                         </h3>
-                        <button
+                        {/* <button
                           type="button"
                           onClick={() => startRename(theme)}
                           className="p-1 rounded text-neutral-400 hover:text-white hover:bg-neutral-800 transition"
                           title="Rename theme"
                         >
                           <Pencil size={12} />
-                        </button>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                        </button> */}
+                        {/* <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">
                           Draft
-                        </span>
+                        </span> */}
                       </div>
                     )}
                     <p className="text-xs text-neutral-400 mt-0.5">
