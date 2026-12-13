@@ -139,7 +139,7 @@ export default function Contact({
           >
             {renderFormattedTitle(title)}
           </h2>
-          <p className="mt-4 font-mono text-neutral-600 dark:text-neutral-400 text-sm sm:text-md">
+          <p className="mt-4 font-mono text-neutral-600 dark:text-neutral-400 text-sm sm:text-md whitespace-pre-line">
             {subtitle}
           </p>
         </motion.div>

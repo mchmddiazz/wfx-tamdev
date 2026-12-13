@@ -88,7 +88,7 @@ export default function About({ id = 'about', settings }: { id?: string; setting
           <h3 className="text-xl md:text-2xl font-bold mb-4 font-gambarino text-orange-600 dark:text-orange-500">
             {greeting}
           </h3>
-          <p className="text-neutral-700 dark:text-neutral-300 leading-relaxed">
+          <p className="text-neutral-700 dark:text-neutral-300 leading-relaxed whitespace-pre-line">
             {bio}
           </p>
         </motion.div>

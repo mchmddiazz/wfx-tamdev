@@ -40,7 +40,7 @@ export default function CustomSection({ id = 'highlight', settings = {} }: Custo
           {heading}
         </h2>
         {body && (
-          <p className="font-mono text-sm sm:text-base text-neutral-700 dark:text-neutral-300 max-w-2xl leading-relaxed">
+          <p className="font-mono text-sm sm:text-base text-neutral-700 dark:text-neutral-300 max-w-2xl leading-relaxed whitespace-pre-line">
             {body}
           </p>
         )}

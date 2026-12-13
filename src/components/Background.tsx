@@ -166,7 +166,7 @@ export default function Background({ id = 'background', settings }: BackgroundPr
                             </>
                           )}
                         </div>
-                        <p className="text-neutral-800 font-mono dark:text-neutral-300 text-xs leading-relaxed pt-1">
+                        <p className="text-neutral-800 font-mono dark:text-neutral-300 text-xs leading-relaxed pt-1 whitespace-pre-line">
                           {exp.description}
                         </p>
                       </div>
@@ -208,7 +208,7 @@ export default function Background({ id = 'background', settings }: BackgroundPr
                             </>
                           )}
                         </div>
-                        <div className="text-neutral-800 font-mono dark:text-neutral-300 text-sm max-w-2xl leading-relaxed mt-2">
+                        <div className="text-neutral-800 font-mono dark:text-neutral-300 text-sm max-w-2xl leading-relaxed mt-2 whitespace-pre-line">
                           {exp.description}
                         </div>
                       </div>
