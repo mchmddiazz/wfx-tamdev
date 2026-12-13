@@ -11,6 +11,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { uploadPortfolioFile } from '../../lib/storage';
+import { handleTextareaNewlineKeyDown } from '../../lib/textareaUtils';
 import {
   CertificateBlockItem,
   ProjectBlockItem,
@@ -313,7 +314,8 @@ export function BlockListEditor({
                             onChange={(e) =>
                               handleUpdateField(idx, 'description', e.target.value)
                             }
-                            className={inputClass}
+                            onKeyDown={handleTextareaNewlineKeyDown}
+                            className={`${inputClass} whitespace-pre-wrap`}
                           />
                         </div>
                         <div>
@@ -469,7 +471,8 @@ export function BlockListEditor({
                             onChange={(e) =>
                               handleUpdateField(idx, 'description', e.target.value)
                             }
-                            className={inputClass}
+                            onKeyDown={handleTextareaNewlineKeyDown}
+                            className={`${inputClass} whitespace-pre-wrap`}
                           />
                         </div>
                       </>
@@ -576,7 +579,8 @@ export function BlockListEditor({
                             onChange={(e) =>
                               handleUpdateField(idx, 'description', e.target.value)
                             }
-                            className={inputClass}
+                            onKeyDown={handleTextareaNewlineKeyDown}
+                            className={`${inputClass} whitespace-pre-wrap`}
                           />
                         </div>
                         <div className="grid grid-cols-2 gap-2">
@@ -659,7 +663,8 @@ export function BlockListEditor({
                             rows={3}
                             value={item.quote || ''}
                             onChange={(e) => handleUpdateField(idx, 'quote', e.target.value)}
-                            className={inputClass}
+                            onKeyDown={handleTextareaNewlineKeyDown}
+                            className={`${inputClass} whitespace-pre-wrap`}
                           />
                         </div>
                         <div className="grid grid-cols-2 gap-2">

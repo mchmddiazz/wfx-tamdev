@@ -104,7 +104,7 @@ function ProjectCard({ project }: { project: DisplayProject }) {
         <h3 className="font-gambarino text-xl font-semibold text-neutral-900 dark:text-white leading-tight">
           {project.title}
         </h3>
-        <p className="text-neutral-600 dark:text-neutral-400 font-mono text-xs leading-relaxed line-clamp-3">
+        <p className="text-neutral-600 dark:text-neutral-400 font-mono text-xs leading-relaxed line-clamp-3 whitespace-pre-line">
           {project.description}
         </p>
         <div className="flex flex-wrap gap-1.5 pt-1">

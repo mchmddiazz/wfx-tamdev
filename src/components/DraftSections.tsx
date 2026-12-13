@@ -121,7 +121,7 @@ export function ServicesSection({ id = 'services', settings = {} }: SectionProps
                 <h3 className="font-gambarino text-xl text-neutral-900 dark:text-white mb-2">
                   {svc.title}
                 </h3>
-                <p className="font-mono text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                <p className="font-mono text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed whitespace-pre-line">
                   {svc.description}
                 </p>
               </div>
@@ -244,7 +244,7 @@ export function TestimonialsSection({ id = 'testimonials', settings = {} }: Sect
           : ''
       }`}
     >
-      <p className="font-mono text-sm text-neutral-700 dark:text-neutral-300 leading-relaxed">
+      <p className="font-mono text-sm text-neutral-700 dark:text-neutral-300 leading-relaxed whitespace-pre-line">
         “{q.quote}”
       </p>
       <footer className="font-mono text-xs text-neutral-500 dark:text-neutral-400">

@@ -40,6 +40,7 @@ import { SECTION_REGISTRY, DEFAULT_SECTIONS } from '../../lib/sectionRegistry';
 import { normalizeThemeSections } from '../../lib/themeUtils';
 import { StorageFolder, uploadPortfolioFile } from '../../lib/storage';
 import { isSafeHref } from '../../lib/urlSafety';
+import { handleTextareaNewlineKeyDown } from '../../lib/textareaUtils';
 import { BlockListEditor } from '../../components/admin/BlockListEditor';
 import { ConfirmDialog } from '../../components/admin/ConfirmDialog';
 import { LEGACY_WORK_EXPERIENCES } from '../../data/LegacyWorkExperiences';
@@ -1583,7 +1584,8 @@ export default function CustomizeSite() {
                               onChange={(e) =>
                                 updateSelectedSetting(field.key, e.target.value)
                               }
-                              className="w-full px-3 py-2 rounded-lg bg-neutral-800 border border-neutral-700 text-xs text-white focus:outline-none focus:border-orange-500"
+                              onKeyDown={handleTextareaNewlineKeyDown}
+                              className="w-full px-3 py-2 rounded-lg bg-neutral-800 border border-neutral-700 text-xs text-white focus:outline-none focus:border-orange-500 whitespace-pre-wrap"
                             />
                           </div>
                         );
