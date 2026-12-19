@@ -886,14 +886,14 @@ export default function CustomizeSite() {
             </button>
           </div>
 
-          {/* <button
+          <button
             type="button"
             onClick={() => persistSections(false)}
             disabled={saving || publishing}
             className="hidden md:inline-flex h-8 px-3 items-center justify-center text-xs font-medium rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-200 border border-neutral-700 disabled:opacity-50 transition"
           >
-            {saving ? 'Saving...' : 'Save Draft'}
-          </button> */}
+            {saving ? 'Saving...' : 'Save'}
+          </button>
             {/* Theme Options Dropdown */}
             <div className="relative" ref={moreMenuRef}>
               <button
