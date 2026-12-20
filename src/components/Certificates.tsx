@@ -62,26 +62,26 @@ export default function Certificates({ id = 'certificates', settings }: { id?: s
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.2 }}
               transition={{ duration: 0.5, delay: index * 0.08 }}
-              className="group flex flex-col rounded-xl border border-orange-500/20 bg-white/60 dark:bg-neutral-950/60 p-6 backdrop-blur-sm transition-colors duration-300 hover:border-orange-500/50"
+              className="group flex flex-col rounded-xl border border-orange-500/20 relative bg-white/60 dark:bg-neutral-950/60 backdrop-blur-sm transition-colors duration-300 hover:border-orange-500/50"
             >
-              <div className="mb-4 flex items-start justify-between gap-4">
-                {item.image_url ? (
-                  <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg border border-neutral-300 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-900">
-                    <img
-                      src={item.image_url}
-                      alt={item.title}
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                      loading="lazy"
-                    />
-                  </div>
-                ) : (
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-orange-500/20 bg-orange-500/10 text-orange-600 dark:text-orange-500">
-                    <Award className="h-6 w-6" />
-                  </div>
-                )}
-
+              {item.image_url ? (
+                <div className="w-full shrink-0 overflow-hidden bg-neutral-100 dark:bg-neutral-900">
+                  <img
+                    src={item.image_url}
+                    alt={item.title}
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    loading="lazy"
+                  />
+                </div>
+              ) : (
+                <div className="flex ml-6 mt-4 h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-orange-500/20 bg-orange-500/10 text-orange-600 dark:text-orange-500">
+                  <Award className="h-6 w-6" />
+                </div>
+              )}
+              <div className="flex flex-col flex-1 p-6">
+                <div className="mb-4 flex items-start justify-end gap-4 absolute z-99 top-4 right-4">
                 {item.date && (
-                  <span className="font-mono text-xs text-orange-600/90 dark:text-orange-400 shrink-0">
+                  <span className="font-mono text-xs text-orange-600/90 dark:text-orange-400 shrink-0 mt-auto inline-flex w-fit items-center gap-1.5 rounded-md border border-orange-500/30 px-3 py-1.5 font-mono text-xs text-orange-600 dark:text-orange-400 transition-colors hover:bg-orange-600 hover:text-white hover:border-orange-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600 bg-neutral-100 dark:bg-neutral-900">
                     {item.date}
                   </span>
                 )}
@@ -108,6 +108,7 @@ export default function Certificates({ id = 'certificates', settings }: { id?: s
                   <ArrowUpRight className="h-3.5 w-3.5" />
                 </a>
               )}
+              </div>
             </motion.article>
             );
           })}
